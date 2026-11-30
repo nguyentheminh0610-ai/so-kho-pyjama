@@ -892,7 +892,7 @@
           <b>Lương cứng</b> (sửa 30/11/2026, trước đó quỹ cố định 4tr nên 1 bạn làm một mình cũng ăn trọn 4tr)<b>:</b> quỹ cả kho tuỳ SỐ NGƯỜI đang làm — mùa cao điểm (tháng 9 đến hết tháng 2) 1 bạn 3.000.000đ, từ 2 bạn quỹ 4.000.000đ (2 bạn = 2tr mỗi bạn, 3 bạn = 1,33tr mỗi bạn — từ 2 người trở lên quỹ không tăng thêm, anh Minh chốt 30/11/2026); mùa thấp điểm (tháng 3 đến 8) 1 bạn 1.500.000đ, từ 2 bạn quỹ 2.000.000đ (2 bạn = 1tr mỗi bạn). Tháng 28 hay 31 ngày vẫn đủ quỹ: mỗi ngày lấy quỹ của ngày đó ÷ số ngày của tháng ÷ số bạn đang trong kỳ hôm đó. Kỳ làm lấy theo <b>ngày vào làm khai ở mục Nhân sự</b>, và lương cứng tính từ NGÀY HÔM SAU ngày vào làm (vào ngày 15 của tháng 30 ngày = 15 ngày lương). Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>
           <b>Tiền đơn:</b> 300đ mỗi đơn riêng, 150đ mỗi đơn chung. <b>Hoàn:</b> 2.000đ mỗi kiện hoàn đã quét, kể cả hủy chưa đi.<br>
           <b>Thưởng chất lượng:</b> tính riêng từng bạn theo tỷ lệ lỗi Kho vận: dưới 0,5% được 500.000đ, từ 0,5% đến 1% được 250.000đ, trên 1% không có (đơn chung: mỗi người 0,5 đơn và 0,5 lỗi). <b>Bạn mới vào làm giữa tháng: tháng đầu KHÔNG có thưởng nào (cả chất lượng và 16h), từ tháng sau mới nhận</b> (anh Minh chốt 30/11/2026, thay cho luật 17/11 "vào ngày 2–15 chia 2, từ ngày 16 là 0"); vào đúng ngày 1 vẫn nhận đủ. Bạn nghỉ việc giữa tháng: chia 2.<br>
-          <b>Thưởng đơn trước 16h:</b> quỹ 500.000đ chung cả kho, chia đều theo tháng cho các bạn ĐỦ ĐIỀU KIỆN THƯỞNG tháng đó (không chia theo ngày; bạn mới vào giữa tháng không nhận nên phần đó dồn cho các bạn còn lại — chốt 30/11/2026). Tính tiền từ tháng 12/2026, tháng 11 chỉ xem số thử. Tỷ lệ trễ tính chung cả kho, cộng cả tháng (tổng đơn trễ ÷ tổng đơn đến hạn): dưới 10% thì mọi bạn nhận phần của mình, từ 10% thì không ai nhận. Ngày đặc biệt bỏ khỏi tử và mẫu.<br>
+          <b>Thưởng đơn trước 16h:</b> quỹ 500.000đ chung cả kho, chia đều theo tháng cho các bạn ĐỦ ĐIỀU KIỆN THƯỞNG tháng đó (không chia theo ngày; bạn mới vào giữa tháng không nhận nên phần đó dồn cho các bạn còn lại — chốt 30/11/2026). Ngày nào thiếu dữ liệu (job 20:00 không chạy) thì bỏ ngày đó khỏi tử và mẫu, vẫn thưởng theo các ngày có dữ liệu (chốt 30/11/2026 — trước đó thiếu 1 ngày là cả kho mất thưởng). Tính tiền từ tháng 12/2026, tháng 11 chỉ xem số thử. Tỷ lệ trễ tính chung cả kho, cộng cả tháng (tổng đơn trễ ÷ tổng đơn đến hạn): dưới 10% thì mọi bạn nhận phần của mình, từ 10% thì không ai nhận. Ngày đặc biệt bỏ khỏi tử và mẫu.<br>
           <b>Thưởng gắn bó:</b> 1.000.000đ vào đúng tháng tròn 6 / 12 / 18… tháng kể từ ngày vào làm, sổ tự cộng từ 30/11/2026 (chỉ với bạn đã khai ngày vào làm ở mục Nhân sự).</p></details>
       <details class="card" id="paynew-special" hidden style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày đặc biệt (chỉ quản lý)</summary>
         <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
@@ -913,7 +913,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 (mục Nhân sự: ngày vào làm + chức vụ; quỹ cứng theo số người; thưởng tháng đầu)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 b (Nhân sự + quỹ cứng theo số người + gắn bó tự tính + 16h bỏ qua ngày thiếu)</span></p>
 </div>
 
 <script>
@@ -3412,7 +3412,11 @@
     }
     var apply16 = o.ym >= PN_16H_START;                        // trước tháng bắt đầu: chỉ xem số thử, không cộng tiền
     var pass16 = (mauAll === 0) || (10 * tuAll < mauAll);      // dưới 10% mới trả; đúng 10% thì không; mẫu = 0 coi như đạt
-    var h16state = (Y === 0 || X === 0) ? "du" : (X === Y ? "cho" : "thieu");
+    // Thiếu dữ liệu ngày nào thì BỎ ngày đó khỏi tử và mẫu, vẫn trả thưởng theo các ngày
+    // CÓ dữ liệu (anh Minh chốt 30/11/2026, phương án b). Trước đó thiếu đúng 1 ngày là cả
+    // kho mất 500k dù tỷ lệ trễ thật có đạt — PC tắt/mất mạng 1 ngày là mất oan.
+    // Chỉ khi KHÔNG có ngày nào có dữ liệu ("cho") thì mới chưa tính được.
+    var h16state = (Y === 0 || X < Y) ? "du" : "cho";
     P.forEach(function(p){
       var pass = pass16;
       p.h16 = { state: h16state, X: X, Y: Y, tu: tuAll, mau: mauAll, rate: mauAll ? tuAll / mauAll : null, pass: pass, apply: apply16 };
@@ -3623,9 +3627,9 @@
       '<div class="kpi"><span class="lbl">Tổng lương tháng' + (S.isCurrentMonth ? " (tạm tính)" : "") + '</span><span class="val tabular">'+payMoney(sumNew)+'</span>' +
         '<span class="foot">'+list.length+' bạn · dùng cho P&amp;L</span></div>' +
       '<div class="kpi"><span class="lbl">Thưởng đơn trước 16h</span><span class="val tabular '+(h16 === "du" ? (nPass === list.length ? "good" : "warn") : "warn")+'">' +
-        (!out.apply16 ? "xem thử" : h16 === "cho" ? "chờ dữ liệu" : (h16 === "thieu" ? "thiếu "+out.X+"/"+out.Y+" ngày" : (S.isCurrentMonth ? "chốt cuối tháng" : (out.pass16 ? "cả kho đạt" : "cả kho không đạt")))) + '</span>' +
+        (!out.apply16 ? "xem thử" : h16 === "cho" ? "chờ dữ liệu" : (S.isCurrentMonth ? "chốt cuối tháng" : (out.pass16 ? "cả kho đạt" : "cả kho không đạt"))) + '</span>' +
         '<span class="foot">' + (S.tablesMissing ? "chưa tạo bảng 16h/ngày đặc biệt (chạy file SQL mục 3-4)" :
-          (out.apply16 ? "" : "chưa áp dụng, tính tiền từ tháng 12/2026 · ") + "tính chung cả kho cả tháng, trễ dưới 10% mới thưởng" + (out.nSpecial ? " · "+out.nSpecial+" ngày đặc biệt bỏ ra" : "")) + '</span></div>' +
+          (out.apply16 ? "" : "chưa áp dụng, tính tiền từ tháng 12/2026 · ") + "tính chung cả kho cả tháng, trễ dưới 10% mới thưởng" + (out.nSpecial ? " · "+out.nSpecial+" ngày đặc biệt bỏ ra" : "") + (out.X ? " · bỏ qua "+out.X+"/"+out.Y+" ngày thiếu dữ liệu" : "")) + '</span></div>' +
       (S.untraced ? '<div class="kpi"><span class="lbl">Lỗi chưa tra được người</span><span class="val tabular warn">'+S.untraced+'</span><span class="foot">không trừ thưởng của ai</span></div>' : '');
 
     $("paynew-people").innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">' + list.map(function(p){
@@ -3637,7 +3641,7 @@
       else if(h.state === "cho"){ h16Val = "chưa tính"; h16Hint = "chờ dữ liệu"; }
       else if(h.state === "thieu"){ h16Val = "chưa tính"; h16Hint = "thiếu "+h.X+"/"+h.Y+" ngày dữ liệu"; }
       else if(S.isCurrentMonth){ h16Val = "chốt cuối tháng"; h16Hint = "trễ tạm tính " + payNewPct(h.rate); }
-      else { h16Val = payMoney(p.bonus16); h16Hint = "trễ " + payNewPct(h.rate) + (h.pass ? " — dưới 10%" : " — từ 10% trở lên"); }
+      else { h16Val = payMoney(p.bonus16); h16Hint = "trễ " + payNewPct(h.rate) + (h.pass ? " — dưới 10%" : " — từ 10% trở lên") + (h.X ? " · bỏ qua "+h.X+"/"+h.Y+" ngày thiếu dữ liệu" : ""); }
       var whole = p.startDay === 1 && p.endDay === S.D;
       var kyNote = p.fromDir === false ? ' · <b>chưa khai nhân sự</b>, đang đoán theo ngày quét đầu tiên'
                  : (p.joinDay ? ' · vào làm '+p.joinDay+'/'+pad2(S.mon)+', lương cứng từ hôm sau' : '')
