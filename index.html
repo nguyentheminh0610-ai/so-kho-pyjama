@@ -886,14 +886,7 @@
         <p class="sub" style="margin:0;">Tính song song để đối chiếu với cách cũ ở trên. Tháng này vẫn trả theo cách cũ; từ 1/12/2026 chỉ còn cách mới.</p></div>
       <div class="kpi-grid" id="paynew-kpi"></div>
       <div id="paynew-people"><div class="empty-state">Đang tải…</div></div>
-      <details class="card" style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Tỉ lệ lỗi và đơn trễ</summary><div id="paynew-rates" style="margin-top:10px;"></div></details>
-      <details class="card" style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Cách tính (chốt 17/11/2026, sửa 30/11/2026 — chạy từ 1/12/2026)</summary>
-        <p class="sub" style="margin:10px 0 0;line-height:1.7;">
-          <b>Lương cứng</b> (sửa 30/11/2026, trước đó quỹ cố định 4tr nên 1 bạn làm một mình cũng ăn trọn 4tr)<b>:</b> quỹ cả kho tuỳ SỐ NGƯỜI đang làm — mùa cao điểm (tháng 9 đến hết tháng 2) 1 bạn 3.000.000đ, từ 2 bạn quỹ 4.000.000đ (2 bạn = 2tr mỗi bạn, 3 bạn = 1,33tr mỗi bạn — từ 2 người trở lên quỹ không tăng thêm, anh Minh chốt 30/11/2026); mùa thấp điểm (tháng 3 đến 8) 1 bạn 1.500.000đ, từ 2 bạn quỹ 2.000.000đ (2 bạn = 1tr mỗi bạn). Tháng 28 hay 31 ngày vẫn đủ quỹ: mỗi ngày lấy quỹ của ngày đó ÷ số ngày của tháng ÷ số bạn đang trong kỳ hôm đó. Kỳ làm lấy theo <b>ngày vào làm khai ở mục Nhân sự</b>, và lương cứng tính từ NGÀY HÔM SAU ngày vào làm (vào ngày 15 của tháng 30 ngày = 15 ngày lương). Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>
-          <b>Tiền đơn:</b> 300đ mỗi đơn riêng, 150đ mỗi đơn chung. <b>Hoàn:</b> 2.000đ mỗi kiện hoàn đã quét, kể cả hủy chưa đi.<br>
-          <b>Thưởng chất lượng:</b> tính riêng từng bạn theo tỷ lệ lỗi Kho vận: dưới 0,5% được 500.000đ, từ 0,5% đến 1% được 250.000đ, trên 1% không có (đơn chung: mỗi người 0,5 đơn và 0,5 lỗi). <b>Bạn mới vào làm giữa tháng: tháng đầu KHÔNG có thưởng nào (cả chất lượng và 16h), từ tháng sau mới nhận</b> (anh Minh chốt 30/11/2026, thay cho luật 17/11 "vào ngày 2–15 chia 2, từ ngày 16 là 0"); vào đúng ngày 1 vẫn nhận đủ. Bạn nghỉ việc giữa tháng: chia 2.<br>
-          <b>Thưởng đơn trước 16h:</b> quỹ 500.000đ chung cả kho, chia đều theo tháng cho các bạn ĐỦ ĐIỀU KIỆN THƯỞNG tháng đó (không chia theo ngày; bạn mới vào giữa tháng không nhận nên phần đó dồn cho các bạn còn lại — chốt 30/11/2026). Ngày nào thiếu dữ liệu (job 20:00 không chạy) thì bỏ ngày đó khỏi tử và mẫu, vẫn thưởng theo các ngày có dữ liệu (chốt 30/11/2026 — trước đó thiếu 1 ngày là cả kho mất thưởng). Tính tiền từ tháng 12/2026, tháng 11 chỉ xem số thử. Tỷ lệ trễ tính chung cả kho, cộng cả tháng (tổng đơn trễ ÷ tổng đơn đến hạn): dưới 10% thì mọi bạn nhận phần của mình, từ 10% thì không ai nhận. Ngày đặc biệt bỏ khỏi tử và mẫu.<br>
-          <b>Thưởng gắn bó:</b> 1.000.000đ vào đúng tháng tròn 6 / 12 / 18… tháng kể từ ngày vào làm, sổ tự cộng từ 30/11/2026 (chỉ với bạn đã khai ngày vào làm ở mục Nhân sự).</p></details>
+      <div id="paynew-rates" hidden></div>
       <details class="card" id="paynew-special" hidden style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày đặc biệt (chỉ quản lý)</summary>
         <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1297,6 +1290,16 @@
     catch(e){ return []; }
   }
   function loadStaffRoster(){
+    // NỐI VỚI MỤC NHÂN SỰ (30/11/2026): có bảng warehouse_staff thì nút chọn người trực
+    // lấy đúng danh sách người CÒN LÀM trong đó (bỏ NV live vì không đóng đơn) — thêm/bớt
+    // người chỉ làm 1 chỗ, mọi máy thấy như nhau. Danh sách cũ trong localStorage chỉ còn
+    // là phương án dự phòng khi chưa tải được bảng (mất mạng / chưa chạy SQL).
+    if(hrRows && hrRows.length){
+      return hrRows.filter(function(r){
+        if(r.chuc_vu === "live") return false;
+        return !r.ngay_nghi_viec || r.ngay_nghi_viec >= todayStr();
+      }).map(function(r){ return String(r.ten || "").trim(); }).filter(function(n){ return !!n; });
+    }
     var arr = [];
     try { var raw = JSON.parse(localStorage.getItem(STAFF_ROSTER_KEY) || "[]"); if(Array.isArray(raw)) arr = raw; }
     catch(e){ arr = []; }
@@ -1374,6 +1377,7 @@
     staffBoxEl.classList.toggle("none-selected", !cur);
   }
   function addStaffMember(){
+    if(hrRows){ addStaffToDirectory(); return; }   // đã có bảng Nhân sự -> thêm vào đó, không thêm riêng máy này
     var name = prompt("Tên người mới (viết đúng 1 kiểu duy nhất, ví dụ: Giáp):", "");
     if(name === null) return;
     name = String(name).trim().replace(/\s+/g, " ");
@@ -1393,6 +1397,37 @@
     saveStaffRoster(roster);
     setStaffName(name);
   }
+  // Thêm người mới vào BẢNG NHÂN SỰ luôn (30/11/2026) — ngày vào làm mặc định là hôm nay,
+  // chức vụ NV đóng đơn; muốn sửa chức vụ/ngày thì vào tab 6. Lương > mục Nhân sự.
+  function addStaffToDirectory(){
+    var name = prompt("Tên người mới (viết đúng 1 kiểu duy nhất, ví dụ: Giáp).\n\nSẽ thêm vào mục Nhân sự với ngày vào làm = HÔM NAY, chức vụ NV đóng đơn.\nVào tab 6. Lương > Nhân sự để sửa nếu khác.", "");
+    if(name === null) return;
+    name = String(name).trim().replace(/\s+/g, " ");
+    if(!name) return;
+    if(looksLikeTrackingCode(name)){
+      alert('"' + name + '" trông như MÃ VẬN ĐƠN, không phải tên người.\n\nCó thể máy quét vừa bắn vào ô nhập — gõ lại tên bằng bàn phím nhé.');
+      return;
+    }
+    if(name.length > 40){ alert("Tên dài quá (tối đa 40 ký tự)."); return; }
+    var existed = (hrRows || []).filter(function(r){ return String(r.ten || "").trim().toLowerCase() === name.toLowerCase(); })[0];
+    if(existed){
+      if(existed.ngay_nghi_viec){     // người cũ quay lại: bỏ ngày nghỉ việc
+        patchById(T_STAFF, existed.id, { ngay_nghi_viec: null }).then(function(){
+          return hrLoad(true);
+        }).then(function(){ try { hrRender(); } catch(e){} setStaffName(existed.ten); })
+          .catch(function(err){ alert("Không cập nhật được: " + (err.message || err)); });
+        return;
+      }
+      setStaffName(existed.ten); return;
+    }
+    insertRow(T_STAFF, { ten: name, chuc_vu: "dong_don", ngay_vao_lam: todayStr() }).then(function(){
+      return hrLoad(true);
+    }).then(function(){
+      try { hrRender(); } catch(e){}
+      setStaffName(name);
+    }).catch(function(err){ alert("Không thêm được vào mục Nhân sự: " + (err.message || err)); });
+  }
+
   // Nhắc chọn tên: làm nổi khu chọn người thay vì focus vào ô nhập như trước
   // (chính cú focus đó khiến máy quét bắn mã vận đơn vào cột nhân viên).
   function promptPickStaff(){
@@ -1407,6 +1442,17 @@
     if(del){
       e.stopPropagation();
       var dname = del.getAttribute("data-del");
+      var hrRow = (hrRows || []).filter(function(r){ return String(r.ten || "").trim().toLowerCase() === dname.toLowerCase(); })[0];
+      if(hrRow){
+        // Có bảng Nhân sự: bỏ tên = NGHỈ VIỆC từ hôm nay (giữ mốc ngày vào làm để tính lương
+        // đúng tới ngày cuối). Thêm nhầm tên thì vào tab 6. Lương > Nhân sự xoá hẳn dòng đó.
+        if(confirm('Đánh dấu "'+hrRow.ten+'" đã NGHỈ VIỆC từ hôm nay?\n\nTên sẽ biến khỏi nút chọn người trực trên mọi máy. Lương tháng này vẫn tính đủ tới hôm nay.\n\n(Thêm nhầm tên thì vào tab 6. Lương > mục Nhân sự để xoá hẳn dòng đó.)')){
+          patchById(T_STAFF, hrRow.id, { ngay_nghi_viec: todayStr() }).then(function(){ return hrLoad(true); })
+            .then(function(){ try { hrRender(); } catch(e){} renderStaffChips(); })
+            .catch(function(err){ alert("Không cập nhật được: " + (err.message || err)); });
+        }
+        return;
+      }
       if(confirm('Xoá "'+dname+'" khỏi danh sách người trực trên máy này?\n\nCác đơn bạn này đã quét vẫn giữ nguyên trong dữ liệu (mục 4 và mục 6 Lương vẫn thống kê đủ) — chỉ là không hiện nút chọn tên nữa.')){
         removeStaffMember(dname);
       }
