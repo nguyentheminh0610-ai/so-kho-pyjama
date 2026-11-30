@@ -3580,7 +3580,13 @@
       /* ---- Kỳ làm của từng bạn: ƯU TIÊN bảng NHÂN SỰ (ngày vào làm / ngày nghỉ việc do quản lý
          nhập), chỉ bạn nào chưa khai mới phải đoán theo ngày quét đầu tiên như trước (30/11/2026).
          Lương cứng tính TỪ NGÀY HÔM SAU ngày vào làm (anh Minh chốt 30/11/2026: vào ngày 15 của
-         tháng 30 ngày = 15 ngày lương). Bạn có khai nhưng cả tháng không quét đơn nào VẪN có trong
+         tháng 30 ngày = 15 ngày lương) — TRỪ người vào đúng NGÀY 1: tính luôn từ ngày 1, ăn đủ
+         tháng (anh Minh chốt 1/12/2026). Lý do: bạn Vinh vào 1/12 cùng lúc với bạn Giáp đang làm
+         sẵn, mà luật "hôm sau" làm ngày 1/12 chỉ có mình Giáp trong kỳ nên Giáp ăn trọn quỹ 1 bạn
+         của ngày đó, 2 bạn lệch nhau ~96.000đ dù đi làm như nhau cả tháng. Mốc "hôm sau" sinh ra
+         để người vào giữa tháng không ăn cả ngày đầu còn đang học việc, không nhằm cắt ngày của
+         người vào từ đầu tháng; phần thưởng chất lượng/16h cũng đã coi vào ngày 1 là đủ tháng
+         (payNewBonusFactor). Bạn có khai nhưng cả tháng không quét đơn nào VẪN có trong
          bảng lương — nếu bỏ ra thì quỹ cứng sẽ chia sai cho người còn lại. ---- */
       var dirRows = d.res[7], dirMap = {}, people = [], byKey = {}, missingNames = [];
       (dirRows || []).forEach(function(r){ dirMap[String(r.ten || "").trim().toLowerCase()] = r; });
@@ -3598,7 +3604,7 @@
         if(!key) return;
         var p = allByKey[key] || newPerson(key, String(r.ten).trim());
         p.joinDay = vao >= range.start ? payDayNum(vao) : 0;                   // 0 = đã làm từ tháng trước
-        p.startDay = p.joinDay ? p.joinDay + 1 : 1;                            // lương cứng từ ngày HÔM SAU ngày vào làm
+        p.startDay = p.joinDay > 1 ? p.joinDay + 1 : 1;                        // lương cứng từ ngày HÔM SAU ngày vào làm; vào đúng ngày 1 thì tính từ ngày 1 (chốt 1/12/2026)
         p.quitDay = (nghi && nghi <= range.end) ? payDayNum(nghi) : 0;
         p.endDay = p.quitDay || D;
         p.periodDays = Math.max(0, p.endDay - p.startDay + 1);
@@ -3704,7 +3710,7 @@
       else { h16Val = payMoney(p.bonus16); h16Hint = "trễ " + payNewPct(h.rate) + (h.pass ? " — dưới 10%" : " — từ 10% trở lên") + (h.X ? " · bỏ qua "+h.X+"/"+h.Y+" ngày thiếu dữ liệu" : ""); }
       var whole = p.startDay === 1 && p.endDay === S.D;
       var kyNote = p.fromDir === false ? ' · <b>chưa khai nhân sự</b>, đang đoán theo ngày quét đầu tiên'
-                 : (p.joinDay ? ' · vào làm '+p.joinDay+'/'+pad2(S.mon)+', lương cứng từ hôm sau' : '')
+                 : (p.joinDay ? ' · vào làm '+p.joinDay+'/'+pad2(S.mon)+(p.joinDay > 1 ? ', lương cứng từ hôm sau' : ', tính đủ tháng') : '')
                    + (p.quitDay ? ' · nghỉ việc '+p.quitDay+'/'+pad2(S.mon) : '');
       var diffNote = p.nc > p.chuan ? "làm "+p.nc+" ngày, hơn chuẩn "+p.chuan : (p.nc < p.chuan ? "làm "+p.nc+" ngày, ít hơn chuẩn "+p.chuan : "làm đủ chuẩn "+p.chuan+" ngày");
       return '<div class="card"><div class="card-head" style="align-items:flex-start;"><div><h2>'+escapeHtml(p.name)+'</h2>' +
