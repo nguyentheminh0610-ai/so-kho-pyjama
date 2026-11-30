@@ -429,6 +429,32 @@
     </div>
   </div>
 
+  <!-- ===== NHÂN SỰ (30/11/2026) — gốc của danh sách "Đang trực" ở trên. Để ngay dưới
+       thanh chọn người trực cho tiện (chủ shop yêu cầu); mở/đóng bằng nút ✎ cạnh "+". ===== -->
+    <div class="card" id="hrcard" hidden style="margin:0 0 14px;">
+      <div class="card-head">
+        <h2>Nhân sự</h2>
+        <span class="sub" style="margin:0;" id="hr-count"></span>
+      </div>
+      <p class="sub">Lương cứng tính theo <b>ngày vào làm</b> nhập ở đây, không phải theo ngày quét đơn đầu tiên. Tên phải viết <b>giống hệt</b> nút chọn người trực lúc quét đơn. Có người mới chỉ cần thêm 1 lần ở đây, mọi máy đều thấy tên trên nút chọn.</p>
+      <div id="hr-list"><div class="empty-state">Đang tải…</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+        <input type="text" id="hr-name" placeholder="Tên (vd Giáp)" style="flex:1;min-width:110px;" autocomplete="off" />
+        <select id="hr-role" style="max-width:230px;">
+          <option value="dong_don">NV đóng đơn</option>
+          <option value="quan_ly">Quản lý (không ăn lương đóng đơn)</option>
+          <option value="live">NV live (lương ở sheet riêng)</option>
+          <option value="khac">Khác</option>
+        </select>
+        <label class="sub" style="margin:0;">Vào làm</label><input type="date" id="hr-start" />
+        <label class="sub" style="margin:0;">Nghỉ việc</label><input type="date" id="hr-quit" />
+        <button class="btn" id="hr-save" style="width:auto;margin-top:0;">Thêm</button>
+        <button class="btn ghost small" id="hr-cancel" hidden>Thôi</button>
+      </div>
+      <div class="toast" id="hr-toast"></div>
+      <div id="hr-missing" style="margin-top:10px;"></div>
+    </div>
+
   <div class="staffgate" id="staffgate" hidden>
     <div class="staffgate-card">
       <h2>Hôm nay ai đang trực?</h2>
@@ -835,31 +861,7 @@
         <button class="btn ghost small" id="payroll-reload">Tính lại</button>
       </div>
     </div>
-    <!-- ===== NHÂN SỰ (30/11/2026) — gốc để tính lương cứng theo ngày vào làm ===== -->
-    <div class="card" id="hrcard" style="margin-top:12px;">
-      <div class="card-head">
-        <h2>Nhân sự</h2>
-        <span class="sub" style="margin:0;" id="hr-count"></span>
-      </div>
-      <p class="sub">Lương cứng tính theo <b>ngày vào làm</b> nhập ở đây, không phải theo ngày quét đơn đầu tiên. Tên phải viết <b>giống hệt</b> nút chọn người trực lúc quét đơn. Có người mới chỉ cần thêm 1 lần ở đây, mọi máy đều thấy tên trên nút chọn.</p>
-      <div id="hr-list"><div class="empty-state">Đang tải…</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">
-        <input type="text" id="hr-name" placeholder="Tên (vd Giáp)" style="flex:1;min-width:110px;" autocomplete="off" />
-        <select id="hr-role" style="max-width:230px;">
-          <option value="dong_don">NV đóng đơn</option>
-          <option value="quan_ly">Quản lý (không ăn lương đóng đơn)</option>
-          <option value="live">NV live (lương ở sheet riêng)</option>
-          <option value="khac">Khác</option>
-        </select>
-        <label class="sub" style="margin:0;">Vào làm</label><input type="date" id="hr-start" />
-        <label class="sub" style="margin:0;">Nghỉ việc</label><input type="date" id="hr-quit" />
-        <button class="btn" id="hr-save" style="width:auto;margin-top:0;">Thêm</button>
-        <button class="btn ghost small" id="hr-cancel" hidden>Thôi</button>
-      </div>
-      <div class="toast" id="hr-toast"></div>
-      <div id="hr-missing" style="margin-top:10px;"></div>
-    </div>
-    <!-- ===== HẾT MỤC NHÂN SỰ ===== -->
+    <p class="sub" style="margin:12px 0 0;">Danh sách nhân sự (chức vụ, ngày vào làm, ngày nghỉ việc) nằm ở thanh <b>Đang trực</b> đầu trang — bấm nút <b>✎</b> cạnh dấu <b>+</b> để mở.</p>
     <details id="payroll-old" open>
     <summary id="payroll-old-sum" style="display:none;cursor:pointer;font-weight:600;margin:12px 0;">Cách cũ: tháng này vẫn trả theo cách này (bấm để xem, dùng để đối chiếu)</summary>
     <div class="kpi-grid" id="payroll-kpi"></div>
@@ -906,7 +908,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 b (Nhân sự + quỹ cứng theo số người + gắn bó tự tính + 16h bỏ qua ngày thiếu)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 c (bảng Nhân sự gắn thẳng vào thanh Đang trực)</span></p>
 </div>
 
 <script>
@@ -1372,7 +1374,7 @@
       return '<button type="button" class="staff-chip'+(on ? " on" : "")+'" data-staff="'+escapeHtml(n)+'">'+escapeHtml(n)+x+'</button>';
     }).join("")
       + '<button type="button" class="staff-chip add" id="staff-add" title="Thêm người mới vào danh sách máy này">+</button>'
-      + '<button type="button" class="staff-chip edit'+(staffEditMode ? " on" : "")+'" id="staff-edit" title="Sửa danh sách tên (xoá tên thêm nhầm)">'+(staffEditMode ? "Xong" : "✎")+'</button>'
+      + '<button type="button" class="staff-chip edit'+(staffEditMode ? " on" : "")+'" id="staff-edit" title="Mở bảng Nhân sự: chức vụ, ngày vào làm, nghỉ việc">'+(staffEditMode ? "Xong" : "✎")+'</button>'
       + (co ? '<span class="hint" style="flex-basis:100%;margin:4px 0 0;"><b>Đóng chung: '+escapeHtml(cur)+' + '+escapeHtml(co)+'</b> — mỗi người 150đ/đơn, tự tắt lúc 00:00. Bấm lại tên để bỏ.</span>' : '');
     staffBoxEl.classList.toggle("none-selected", !cur);
   }
@@ -1458,7 +1460,16 @@
       }
       return;
     }
-    if(e.target.closest("#staff-edit")){ staffEditMode = !staffEditMode; renderStaffChips(); return; }
+    if(e.target.closest("#staff-edit")){
+      staffEditMode = !staffEditMode;
+      renderStaffChips();
+      var card = $("hrcard");                       // mở luôn bảng Nhân sự cho tiện (30/11/2026)
+      if(card){
+        card.hidden = !staffEditMode;
+        if(staffEditMode){ try { hrRender(); card.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch(e2){} }
+      }
+      return;
+    }
     if(e.target.closest("#staff-add")){ addStaffMember(); return; }
     var chip = e.target.closest("[data-staff]");
     if(chip) staffChipTap(chip.getAttribute("data-staff"));   // CÁCH MỚI: tối đa 2 người
