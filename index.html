@@ -893,7 +893,7 @@
           <b>Tiền đơn:</b> 300đ mỗi đơn riêng, 150đ mỗi đơn chung. <b>Hoàn:</b> 2.000đ mỗi kiện hoàn đã quét, kể cả hủy chưa đi.<br>
           <b>Thưởng chất lượng:</b> tính riêng từng bạn theo tỷ lệ lỗi Kho vận: dưới 0,5% được 500.000đ, từ 0,5% đến 1% được 250.000đ, trên 1% không có (đơn chung: mỗi người 0,5 đơn và 0,5 lỗi). <b>Bạn mới vào làm giữa tháng: tháng đầu KHÔNG có thưởng nào (cả chất lượng và 16h), từ tháng sau mới nhận</b> (anh Minh chốt 30/11/2026, thay cho luật 17/11 "vào ngày 2–15 chia 2, từ ngày 16 là 0"); vào đúng ngày 1 vẫn nhận đủ. Bạn nghỉ việc giữa tháng: chia 2.<br>
           <b>Thưởng đơn trước 16h:</b> quỹ 500.000đ chung cả kho, chia đều theo tháng cho các bạn ĐỦ ĐIỀU KIỆN THƯỞNG tháng đó (không chia theo ngày; bạn mới vào giữa tháng không nhận nên phần đó dồn cho các bạn còn lại — chốt 30/11/2026). Tính tiền từ tháng 12/2026, tháng 11 chỉ xem số thử. Tỷ lệ trễ tính chung cả kho, cộng cả tháng (tổng đơn trễ ÷ tổng đơn đến hạn): dưới 10% thì mọi bạn nhận phần của mình, từ 10% thì không ai nhận. Ngày đặc biệt bỏ khỏi tử và mẫu.<br>
-          <b>Thưởng gắn bó:</b> anh Minh cộng tay như cũ, chưa gồm trong tổng.</p></details>
+          <b>Thưởng gắn bó:</b> 1.000.000đ vào đúng tháng tròn 6 / 12 / 18… tháng kể từ ngày vào làm, sổ tự cộng từ 30/11/2026 (chỉ với bạn đã khai ngày vào làm ở mục Nhân sự).</p></details>
       <details class="card" id="paynew-special" hidden style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày đặc biệt (chỉ quản lý)</summary>
         <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -3329,7 +3329,17 @@
   var PN_FUND_16H = 500000;        // quỹ thưởng đơn trước 16h / tháng, chia đều như quỹ cứng
   var PN_16H_START = "2026-12";    // thưởng 16h bắt đầu TÍNH TIỀN từ tháng này; tháng trước đó chỉ xem số thử (anh Minh chốt 25/11/2026)
   var PN_QUALITY_BONUS = 500000;   // thưởng lỗi đơn mức cao nhất mỗi người (dưới 0,5%); 0,5–1% = một nửa; trên 1% = 0
-  var PN_LOYALTY_BONUS = 0;        // thưởng gắn bó: 0 = anh Minh vẫn cộng tay (quy chế cũ: 1.000.000đ mỗi 6 tháng liên tục)
+  var PN_LOYALTY_BONUS = 1000000;  // thưởng gắn bó: 1.000.000đ mỗi 6 THÁNG LÀM LIÊN TỤC — sổ tự tính được từ
+                                   // 30/11/2026 nhờ có ngày vào làm ở mục Nhân sự (trước đó anh Minh cộng tay).
+                                   // Chỉ cộng vào ĐÚNG tháng tròn mốc 6/12/18… tháng, và chỉ cho bạn đã khai nhân sự.
+  // Số tháng làm tròn tính tới hết tháng đang xem; mốc 6 tháng thì trả thưởng tháng đó.
+  function payNewLoyalty(ngayVao, y, mon, D){
+    if(!ngayVao) return 0;
+    var yv = +ngayVao.slice(0, 4), mv = +ngayVao.slice(5, 7), dv = +ngayVao.slice(8, 10);
+    var months = (y - yv) * 12 + (mon - mv);
+    if(dv > D) months -= 1;                                  // vào ngày 31 mà tháng này chỉ 30 ngày
+    return (months > 0 && months % 6 === 0) ? PN_LOYALTY_BONUS : 0;
+  }
   var PN_SCALE = 2520;             // bội chung của 1..10: chia tử/mẫu cho k bạn vẫn ra số nguyên
   // Hệ số thưởng (chất lượng + 16h) theo NGÀY VÀO LÀM — anh Minh chốt 30/11/2026, THAY cho
   // bản 17/11 ("vào ngày 2–15 chia 2, từ ngày 16 là 0"): nay vào làm giữa tháng thì THÁNG ĐẦU
@@ -3375,7 +3385,7 @@
       p.quality = payNewQuality(p.loi2, p.don2);
       p.qualityBase = p.quality.amount;
       p.quality = { amount: p.qualityBase * p.factor, note: p.quality.note };
-      p.loyalty = PN_LOYALTY_BONUS;
+      p.loyalty = p.ngayVao ? payNewLoyalty(p.ngayVao, o.year, o.mon, D) : 0;   // chưa khai nhân sự thì không tự cộng
       p.tuS = 0; p.mauS = 0;
     });
     // Quỹ 16h chia đều THEO THÁNG (không chia theo ngày trong kỳ — anh Minh chốt 25/11/2026) cho
@@ -3528,6 +3538,7 @@
         p.quitDay = (nghi && nghi <= range.end) ? payDayNum(nghi) : 0;
         p.endDay = p.quitDay || D;
         p.periodDays = Math.max(0, p.endDay - p.startDay + 1);
+        p.ngayVao = vao;
         p.fromDir = true;
         addPerson(p);
       });
@@ -3574,7 +3585,7 @@
       var specialFlags = {}; Object.keys(specialMap).forEach(function(k){ specialFlags[k] = true; });
       var out = payNewCompute({
         D: D, high: payIsHighSeason(mon), ym: m, lastDay: lastDay, isCurrentMonth: isCurrentMonth,
-        special: specialFlags, cutoff: cutoffMap, people: people
+        year: year, mon: mon, special: specialFlags, cutoff: cutoffMap, people: people
       });
       return { m: m, mon: mon, D: D, out: out, pairs: pairs, untraced: untraced, isCurrentMonth: isCurrentMonth, lastDay: lastDay,
                cutoffMap: cutoffMap, specialFlags: specialFlags,
@@ -3639,7 +3650,7 @@
         row("Tiền đơn và hoàn", p.rieng+" riêng, "+p.chung+" chung, "+p.hoan+" hoàn", payMoney(p.tienDon + p.congHoan)) +
         row("Thưởng chất lượng", "lỗi "+payNewPct(p.don2 ? p.loi2 / p.don2 : null)+(p.factor === 0.5 ? " · nghỉ giữa tháng: chia 2" : (p.factor === 0 ? " · mới vào giữa tháng: tháng đầu chưa có thưởng" : "")), payMoney(p.quality.amount)) +
         row("Thưởng đơn trước 16h", h16Hint, h16Val) +
-        row("Thưởng gắn bó", p.loyalty ? "" : "chưa gồm trong tổng", p.loyalty ? payMoney(p.loyalty) : "anh cộng tay") +
+        row("Thưởng gắn bó", p.loyalty ? "tròn mốc 6 tháng làm liên tục" : (p.ngayVao ? "vào làm "+fmtDate(p.ngayVao)+" — chưa tới mốc 6 tháng" : "chưa khai ngày vào làm nên không tự tính"), p.loyalty ? payMoney(p.loyalty) : "0đ") +
         '<div class="pn-dt hint" hidden style="margin:8px 0 0;line-height:1.7;">' +
           '<b>Lương cứng:</b> '+(out.high ? 'cao điểm' : 'thấp điểm')+' — quỹ cả kho '+payMoney(payNewFund(out.high, 1))+' nếu hôm đó 1 bạn làm, '+payMoney(payNewFund(out.high, 2))+' nếu từ 2 bạn. Mỗi ngày lấy quỹ của ngày đó ÷ '+S.D+' ngày ÷ số bạn đang trong kỳ. Tháng này thực trả '+payMoney(out.fund)+' cả kho. Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>' +
           '<b>Tiền đơn:</b> '+p.rieng+' × 300đ + '+p.chung+' × 150đ = '+payMoney(p.tienDon)+'. <b>Hoàn:</b> '+p.hoan+' kiện × 2.000đ = '+payMoney(p.congHoan)+'.<br>' +
