@@ -835,6 +835,31 @@
         <button class="btn ghost small" id="payroll-reload">Tính lại</button>
       </div>
     </div>
+    <!-- ===== NHÂN SỰ (30/11/2026) — gốc để tính lương cứng theo ngày vào làm ===== -->
+    <div class="card" id="hrcard" style="margin-top:12px;">
+      <div class="card-head">
+        <h2>Nhân sự</h2>
+        <span class="sub" style="margin:0;" id="hr-count"></span>
+      </div>
+      <p class="sub">Lương cứng tính theo <b>ngày vào làm</b> nhập ở đây, không phải theo ngày quét đơn đầu tiên. Tên phải viết <b>giống hệt</b> nút chọn người trực lúc quét đơn. Có người mới chỉ cần thêm 1 lần ở đây, mọi máy đều thấy tên trên nút chọn.</p>
+      <div id="hr-list"><div class="empty-state">Đang tải…</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+        <input type="text" id="hr-name" placeholder="Tên (vd Giáp)" style="flex:1;min-width:110px;" autocomplete="off" />
+        <select id="hr-role" style="max-width:230px;">
+          <option value="dong_don">NV đóng đơn</option>
+          <option value="quan_ly">Quản lý (không ăn lương đóng đơn)</option>
+          <option value="live">NV live (lương ở sheet riêng)</option>
+          <option value="khac">Khác</option>
+        </select>
+        <label class="sub" style="margin:0;">Vào làm</label><input type="date" id="hr-start" />
+        <label class="sub" style="margin:0;">Nghỉ việc</label><input type="date" id="hr-quit" />
+        <button class="btn" id="hr-save" style="width:auto;margin-top:0;">Thêm</button>
+        <button class="btn ghost small" id="hr-cancel" hidden>Thôi</button>
+      </div>
+      <div class="toast" id="hr-toast"></div>
+      <div id="hr-missing" style="margin-top:10px;"></div>
+    </div>
+    <!-- ===== HẾT MỤC NHÂN SỰ ===== -->
     <details id="payroll-old" open>
     <summary id="payroll-old-sum" style="display:none;cursor:pointer;font-weight:600;margin:12px 0;">Cách cũ: tháng này vẫn trả theo cách này (bấm để xem, dùng để đối chiếu)</summary>
     <div class="kpi-grid" id="payroll-kpi"></div>
@@ -862,12 +887,12 @@
       <div class="kpi-grid" id="paynew-kpi"></div>
       <div id="paynew-people"><div class="empty-state">Đang tải…</div></div>
       <details class="card" style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Tỉ lệ lỗi và đơn trễ</summary><div id="paynew-rates" style="margin-top:10px;"></div></details>
-      <details class="card" style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Cách tính (chốt 17/11/2026, chạy từ 1/12/2026)</summary>
+      <details class="card" style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Cách tính (chốt 17/11/2026, sửa 30/11/2026 — chạy từ 1/12/2026)</summary>
         <p class="sub" style="margin:10px 0 0;line-height:1.7;">
-          <b>Lương cứng:</b> quỹ cả kho mỗi tháng là 4.000.000đ mùa cao điểm (tháng 9 đến hết tháng 2) và 1.500.000đ mùa thấp điểm (tháng 3 đến 8). Tháng 28 hay 31 ngày vẫn đủ quỹ. Mỗi ngày lấy quỹ ÷ số ngày của tháng rồi chia đều cho các bạn đang trong kỳ hôm đó (cao điểm: 1 bạn 4tr, 2 bạn 2tr mỗi bạn, 3 bạn 1,33tr mỗi bạn; thấp điểm: 1 bạn 1,5tr, 2 bạn 750k mỗi bạn). Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>
+          <b>Lương cứng</b> (sửa 30/11/2026, trước đó quỹ cố định 4tr nên 1 bạn làm một mình cũng ăn trọn 4tr)<b>:</b> quỹ cả kho tuỳ SỐ NGƯỜI đang làm — mùa cao điểm (tháng 9 đến hết tháng 2) 1 bạn 3.000.000đ, từ 2 bạn quỹ 4.000.000đ (2 bạn = 2tr mỗi bạn); mùa thấp điểm (tháng 3 đến 8) 1 bạn 1.500.000đ, từ 2 bạn quỹ 2.000.000đ (2 bạn = 1tr mỗi bạn). Tháng 28 hay 31 ngày vẫn đủ quỹ: mỗi ngày lấy quỹ của ngày đó ÷ số ngày của tháng ÷ số bạn đang trong kỳ hôm đó. Kỳ làm lấy theo <b>ngày vào làm khai ở mục Nhân sự</b>, và lương cứng tính từ NGÀY HÔM SAU ngày vào làm (vào ngày 15 của tháng 30 ngày = 15 ngày lương). Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>
           <b>Tiền đơn:</b> 300đ mỗi đơn riêng, 150đ mỗi đơn chung. <b>Hoàn:</b> 2.000đ mỗi kiện hoàn đã quét, kể cả hủy chưa đi.<br>
-          <b>Thưởng chất lượng:</b> tính riêng từng bạn theo tỷ lệ lỗi Kho vận: dưới 0,5% được 500.000đ, từ 0,5% đến 1% được 250.000đ, trên 1% không có (đơn chung: mỗi người 0,5 đơn và 0,5 lỗi). Ngày vào làm: vào ngày 1 nhận đủ; vào từ ngày 2 đến ngày 15 thì chia 2; vào từ ngày 16 trở đi thì không có. Bạn nghỉ giữa tháng cũng chia 2.<br>
-          <b>Thưởng đơn trước 16h:</b> quỹ 500.000đ chung cả kho, chia đều theo tháng cho các bạn có lương tháng đó (không chia theo ngày). Tính tiền từ tháng 12/2026, tháng 11 chỉ xem số thử. Tỷ lệ trễ tính chung cả kho, cộng cả tháng (tổng đơn trễ ÷ tổng đơn đến hạn): dưới 10% thì mọi bạn nhận phần của mình, từ 10% thì không ai nhận. Ngày đặc biệt bỏ khỏi tử và mẫu.<br>
+          <b>Thưởng chất lượng:</b> tính riêng từng bạn theo tỷ lệ lỗi Kho vận: dưới 0,5% được 500.000đ, từ 0,5% đến 1% được 250.000đ, trên 1% không có (đơn chung: mỗi người 0,5 đơn và 0,5 lỗi). <b>Bạn mới vào làm giữa tháng: tháng đầu KHÔNG có thưởng nào (cả chất lượng và 16h), từ tháng sau mới nhận</b> (anh Minh chốt 30/11/2026, thay cho luật 17/11 "vào ngày 2–15 chia 2, từ ngày 16 là 0"); vào đúng ngày 1 vẫn nhận đủ. Bạn nghỉ việc giữa tháng: chia 2.<br>
+          <b>Thưởng đơn trước 16h:</b> quỹ 500.000đ chung cả kho, chia đều theo tháng cho các bạn ĐỦ ĐIỀU KIỆN THƯỞNG tháng đó (không chia theo ngày; bạn mới vào giữa tháng không nhận nên phần đó dồn cho các bạn còn lại — chốt 30/11/2026). Tính tiền từ tháng 12/2026, tháng 11 chỉ xem số thử. Tỷ lệ trễ tính chung cả kho, cộng cả tháng (tổng đơn trễ ÷ tổng đơn đến hạn): dưới 10% thì mọi bạn nhận phần của mình, từ 10% thì không ai nhận. Ngày đặc biệt bỏ khỏi tử và mẫu.<br>
           <b>Thưởng gắn bó:</b> anh Minh cộng tay như cũ, chưa gồm trong tổng.</p></details>
       <details class="card" id="paynew-special" hidden style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày đặc biệt (chỉ quản lý)</summary>
         <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
@@ -888,7 +913,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/11/2026 b (tab Lương: bảng mới lên trên, cách cũ gập lại)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 (mục Nhân sự: ngày vào làm + chức vụ; quỹ cứng theo số người; thưởng tháng đầu)</span></p>
 </div>
 
 <script>
@@ -910,6 +935,7 @@
   var T_ERRLOG = "warehouse_error_log"; // sổ "Thống kê lỗi" — quản lý ghi tay, độc lập với warehouse_return_checks
   var T_NOTICES = "warehouse_notices"; // "Việc cần làm" — banner nhắc việc, hiện ở mọi tab
   var T_RETFEED = "platform_returns_feed"; // phiếu trả hàng đồng bộ từ Sapo (script sync_returns_feed.py ghi vào)
+  var T_STAFF = "warehouse_staff"; // NHÂN SỰ (30/11/2026): tên + chức vụ + ngày vào làm/nghỉ việc — gốc để tính lương cứng
   var T_UNPACKED = "warehouse_unpacked_log"; // đơn đã in nhưng chưa đóng được trong ngày (thiếu hàng, lỗi hàng…)
   var T_LATE = "warehouse_late_orders"; // CẢNH BÁO ĐƠN TRỄ: job 20:00 trên PC (tools/sync_late_orders.py) ghi vào
   var T_LATE_ACK = "warehouse_late_ack"; // ai đã xem danh sách đơn trễ đầu ca
@@ -1275,6 +1301,11 @@
     try { var raw = JSON.parse(localStorage.getItem(STAFF_ROSTER_KEY) || "[]"); if(Array.isArray(raw)) arr = raw; }
     catch(e){ arr = []; }
     STAFF_DEFAULT_ROSTER.forEach(function(n){
+      if(!arr.some(function(x){ return x.toLowerCase() === n.toLowerCase(); })) arr.push(n);
+    });
+    // Tên trong bảng NHÂN SỰ (Supabase) cũng hiện trên mọi máy — thêm người ở tab Lương
+    // là máy nào cũng thấy, không phải thêm tay từng máy như trước (30/11/2026).
+    (hrDirNames || []).forEach(function(n){
       if(!arr.some(function(x){ return x.toLowerCase() === n.toLowerCase(); })) arr.push(n);
     });
     // Tên mặc định cũng xoá được: nếu không nhớ riêng danh sách đã xoá thì vòng
@@ -2978,7 +3009,12 @@
       po.parentNode.insertBefore(both ? pn : po, both ? po : pn);
       po.open = !both; $("payroll-old-sum").style.display = both ? "" : "none";
       ["payroll-kpi","payroll-people","payroll-oldhow"].forEach(function(id){ $(id).style.display = era ? "none" : ""; });
-      if(era){ $("payroll-season").textContent = (payIsHighSeason(+mEra.slice(5, 7)) ? "Mùa cao điểm" : "Mùa thấp điểm") + " · quỹ cứng cả kho " + payMoney(payNewFund(payIsHighSeason(+mEra.slice(5, 7)))); loadPayrollNew(); return; }
+      if(era){
+        var hiEra = payIsHighSeason(+mEra.slice(5, 7));
+        $("payroll-season").textContent = (hiEra ? "Mùa cao điểm" : "Mùa thấp điểm") + " · quỹ cứng cả kho " +
+          payMoney(payNewFund(hiEra, 1)) + " nếu 1 bạn, " + payMoney(payNewFund(hiEra, 2)) + " từ 2 bạn";
+        loadPayrollNew(); return;
+      }
     } catch(e){ console.error(e); }
     var monthEl = $("payroll-month");
     if(!monthEl.value) monthEl.value = thisMonthStr();
@@ -3146,22 +3182,162 @@
   var T_RETDUP = "warehouse_return_dup_log";      // log kiện hoàn quét trùng (không cộng tiền)
 
 
+
+  /* ==================== NHÂN SỰ (bảng warehouse_staff — thêm 30/11/2026) ====================
+     Vì sao có mục này: trước đây sổ phải ĐOÁN kỳ làm của mỗi bạn từ ngày quét đơn đầu tiên
+     trong tháng (payCompute). Bạn cũ nghỉ phép mấy ngày đầu tháng là bị tưởng "mới vào giữa
+     tháng" và cắt lương cứng oan; bạn nghỉ cả tháng thì mất khỏi bảng lương nên quỹ cứng chia
+     sai cho người còn lại. Nay quản lý nhập tay ngày vào làm / ngày nghỉ việc / chức vụ ở đây,
+     lương cứng tính theo đúng ngày vào làm (anh Minh chốt 30/11/2026).
+     Tên trong bảng này cũng được đẩy vào danh sách nút chọn người trực, nên thêm người 1 lần
+     là mọi máy đều thấy (trước đây danh sách chỉ nằm trong localStorage từng máy). */
+  var HR_ROLES = { dong_don: "NV đóng đơn", quan_ly: "Quản lý (không ăn lương đóng đơn)",
+                   live: "NV live (lương ở sheet riêng)", khac: "Khác" };
+  var hrRows = null;        // null = chưa tải được / bảng chưa tạo trong Supabase
+  var hrDirNames = [];      // tên các bạn CÒN LÀM, đẩy sang nút chọn người trực
+  var hrEditId = null;
+  function hrLoad(force){
+    if(hrRows && !force) return Promise.resolve(hrRows);
+    return sbGetAll(T_STAFF+"?select=*&order=ngay_vao_lam.asc").then(function(rows){
+      hrRows = rows || [];
+      hrDirNames = hrRows.filter(function(r){ return !r.ngay_nghi_viec || r.ngay_nghi_viec >= todayStr(); })
+                         .map(function(r){ return String(r.ten || "").trim(); })
+                         .filter(function(n){ return !!n; });
+      try { renderStaffChips(); } catch(e){}
+      return hrRows;
+    }).catch(function(){ hrRows = null; return null; });
+  }
+  function hrMap(){
+    var m = {};
+    (hrRows || []).forEach(function(r){ m[String(r.ten || "").trim().toLowerCase()] = r; });
+    return m;
+  }
+  function hrRender(){
+    var el = $("hr-list"); if(!el) return;
+    if(hrRows === null){
+      el.innerHTML = '<div class="empty-state">Chưa có bảng <b>warehouse_staff</b> trong Supabase. Chạy đoạn SQL cuối file <b>schema.sql</b> một lần ở Supabase &gt; SQL Editor, rồi tải lại trang. Trong lúc chờ, lương vẫn tính theo cách đoán cũ (ngày quét đầu tiên).</div>';
+      $("hr-count").textContent = "";
+      return;
+    }
+    if(!hrRows.length){
+      el.innerHTML = '<div class="empty-state">Chưa có ai. Thêm từng người bằng ô bên dưới.</div>';
+    } else {
+      el.innerHTML = '<div class="twrap"><table><thead><tr><th>Tên</th><th>Chức vụ</th><th>Vào làm</th><th>Nghỉ việc</th><th></th></tr></thead><tbody>' +
+        hrRows.map(function(r){
+          var off = r.ngay_nghi_viec && r.ngay_nghi_viec < todayStr();
+          return '<tr'+(off ? ' style="opacity:.55;"' : '')+'>' +
+            '<td><b>'+escapeHtml(r.ten || "")+'</b>'+(r.ghi_chu ? '<br><span class="sub">'+escapeHtml(r.ghi_chu)+'</span>' : '')+'</td>' +
+            '<td>'+escapeHtml(HR_ROLES[r.chuc_vu] || r.chuc_vu || "")+'</td>' +
+            '<td class="tabular">'+(r.ngay_vao_lam ? fmtDate(r.ngay_vao_lam) : "—")+'</td>' +
+            '<td class="tabular">'+(r.ngay_nghi_viec ? fmtDate(r.ngay_nghi_viec) : "còn làm")+'</td>' +
+            '<td style="white-space:nowrap;"><button class="btn ghost small" data-hr-edit="'+r.id+'">Sửa</button> ' +
+            '<button class="btn ghost small" data-hr-del="'+r.id+'">Xoá</button></td></tr>';
+        }).join("") + '</tbody></table></div>';
+    }
+    var lam = hrRows.filter(function(r){ return r.chuc_vu === "dong_don" && (!r.ngay_nghi_viec || r.ngay_nghi_viec >= todayStr()); }).length;
+    $("hr-count").textContent = lam + " NV đóng đơn đang làm · " + hrRows.length + " người trong danh sách";
+  }
+  function hrFormReset(){
+    hrEditId = null;
+    $("hr-name").value = ""; $("hr-role").value = "dong_don";
+    $("hr-start").value = ""; $("hr-quit").value = "";
+    $("hr-save").textContent = "Thêm"; $("hr-cancel").hidden = true;
+  }
+  function hrFill(r){
+    hrEditId = r.id;
+    $("hr-name").value = r.ten || ""; $("hr-role").value = r.chuc_vu || "dong_don";
+    $("hr-start").value = r.ngay_vao_lam || ""; $("hr-quit").value = r.ngay_nghi_viec || "";
+    $("hr-save").textContent = "Lưu"; $("hr-cancel").hidden = false;
+    try { $("hr-name").scrollIntoView({ block: "nearest" }); } catch(e){}
+  }
+  function hrSave(){
+    if(hrRows === null){ showToast("hr-toast", "err", "Chưa có bảng warehouse_staff — chạy SQL trong Supabase trước."); return; }
+    var ten = String($("hr-name").value || "").trim().replace(/\s+/g, " ");
+    var role = $("hr-role").value, vao = $("hr-start").value, nghi = $("hr-quit").value || null;
+    if(!ten){ showToast("hr-toast", "err", "Chưa nhập tên."); return; }
+    if(looksLikeTrackingCode(ten)){ showToast("hr-toast", "err", '"'+ten+'" trông như mã vận đơn, không phải tên người.'); return; }
+    if(ten.length > 40){ showToast("hr-toast", "err", "Tên dài quá (tối đa 40 ký tự)."); return; }
+    if(!vao){ showToast("hr-toast", "err", "Chưa chọn ngày vào làm — lương cứng tính từ ngày này."); return; }
+    if(nghi && nghi < vao){ showToast("hr-toast", "err", "Ngày nghỉ việc không thể trước ngày vào làm."); return; }
+    var dup = (hrRows || []).filter(function(r){ return String(r.ten||"").trim().toLowerCase() === ten.toLowerCase() && r.id !== hrEditId; })[0];
+    if(dup){ showToast("hr-toast", "err", 'Đã có "'+dup.ten+'" trong danh sách — bấm Sửa ở dòng đó.'); return; }
+    var fields = { ten: ten, chuc_vu: role, ngay_vao_lam: vao, ngay_nghi_viec: nghi };
+    var job = hrEditId ? patchById(T_STAFF, hrEditId, fields) : insertRow(T_STAFF, fields);
+    $("hr-save").disabled = true;
+    job.then(function(){
+      showToast("hr-toast", "ok", (hrEditId ? "Đã lưu " : "Đã thêm ") + ten + ". Bảng lương tính lại theo ngày vào làm mới.");
+      hrFormReset();
+      return hrLoad(true).then(function(){ hrRender(); try { loadPayroll(); } catch(e){} });
+    }).catch(function(err){
+      showToast("hr-toast", "err", "Không lưu được: " + (err.message || err));
+    }).then(function(){ $("hr-save").disabled = false; });
+  }
+  function hrDelete(id){
+    var r = (hrRows || []).filter(function(x){ return String(x.id) === String(id); })[0];
+    if(!r) return;
+    if(!confirm('Xoá "'+r.ten+'" khỏi danh sách nhân sự?\n\nCác đơn bạn này đã quét vẫn giữ nguyên, nhưng lương cứng của tháng sẽ quay về cách đoán cũ (theo ngày quét đầu tiên).\n\nBạn này nghỉ việc thì nên điền NGÀY NGHỈ VIỆC thay vì xoá — xoá là mất mốc ngày vào làm, không tính được thưởng gắn bó.')) return;
+    deleteById(T_STAFF, id).then(function(){
+      showToast("hr-toast", "ok", "Đã xoá " + r.ten + ".");
+      if(hrEditId === r.id) hrFormReset();
+      return hrLoad(true).then(function(){ hrRender(); try { loadPayroll(); } catch(e){} });
+    }).catch(function(err){ showToast("hr-toast", "err", "Không xoá được: " + (err.message || err)); });
+  }
+  // Cảnh báo: có tên đang quét đơn nhưng chưa khai trong bảng nhân sự -> lương bạn đó vẫn
+  // phải đoán theo ngày quét đầu tiên, dễ sai. Nút thêm nhanh điền sẵn tên.
+  function hrShowMissing(names){
+    var el = $("hr-missing"); if(!el) return;
+    if(hrRows === null || !names || !names.length){ el.innerHTML = ""; return; }
+    el.innerHTML = '<div class="empty-state" style="text-align:left;">⚠️ Tháng này có người quét đơn nhưng <b>chưa khai trong danh sách nhân sự</b>: ' +
+      names.map(function(n){ return '<button class="btn ghost small" data-hr-quick="'+escapeHtml(n)+'">+ '+escapeHtml(n)+'</button>'; }).join(" ") +
+      '<br>Lương cứng của các bạn này đang phải đoán theo ngày quét đơn đầu tiên trong tháng — khai ngày vào làm để tính đúng.</div>';
+  }
+  (function hrBind(){
+    var card = $("hrcard"); if(!card) return;
+    $("hr-save").addEventListener("click", hrSave);
+    $("hr-cancel").addEventListener("click", hrFormReset);
+    $("hr-list").addEventListener("click", function(e){
+      var ed = e.target.closest("[data-hr-edit]"), dl = e.target.closest("[data-hr-del]");
+      if(ed){ var r = (hrRows || []).filter(function(x){ return String(x.id) === ed.getAttribute("data-hr-edit"); })[0]; if(r) hrFill(r); return; }
+      if(dl) hrDelete(dl.getAttribute("data-hr-del"));
+    });
+    $("hr-missing").addEventListener("click", function(e){
+      var q = e.target.closest("[data-hr-quick]");
+      if(!q) return;
+      hrFormReset();
+      $("hr-name").value = q.getAttribute("data-hr-quick");
+      $("hr-role").value = "dong_don";
+      try { $("hr-start").focus(); } catch(e2){}
+      showToast("hr-toast", "dup", "Chọn NGÀY VÀO LÀM của bạn này rồi bấm Thêm.");
+    });
+    hrFormReset();
+  })();
+  setTimeout(function(){ hrLoad().then(hrRender); }, 0);
+
   /* PAYNEW-CORE-START */
   // Luật chốt 17/11/2026 (chạy từ tháng 12/2026). Các con số nằm ở đây để sửa một chỗ.
-  var PN_FUND_HARD = 4000000;      // quỹ lương cứng cả kho / tháng MÙA CAO ĐIỂM (tháng 9 đến hết tháng 2); mỗi ngày chia đều cho các bạn đang trong kỳ hôm đó
-  var PN_FUND_HARD_LOW = 1500000;  // mùa thấp điểm (tháng 3 đến 8): giữ như cũ, 1.500.000đ cả kho (chốt 17/11/2026)
-  function payNewFund(high){ return high ? PN_FUND_HARD : PN_FUND_HARD_LOW; }
+  // Quỹ lương cứng cả kho / tháng, PHỤ THUỘC SỐ NGƯỜI đang làm (anh Minh chốt 30/11/2026,
+   // thay cho bản 17/11 vốn để quỹ cố định 4tr nên 1 bạn làm một mình cũng ăn trọn 4tr):
+   //   cao điểm (tháng 9 đến hết tháng 2): 1 bạn 3tr · từ 2 bạn quỹ 4tr (2 bạn = 2tr mỗi bạn)
+   //   thấp điểm (tháng 3 đến 8):          1 bạn 1,5tr · từ 2 bạn quỹ 2tr (2 bạn = 1tr mỗi bạn)
+  var PN_FUND_HARD = 4000000, PN_FUND_SOLO = 3000000;
+  var PN_FUND_HARD_LOW = 2000000, PN_FUND_SOLO_LOW = 1500000;
+  function payNewFund(high, n){
+    if(n <= 1) return high ? PN_FUND_SOLO : PN_FUND_SOLO_LOW;
+    return high ? PN_FUND_HARD : PN_FUND_HARD_LOW;
+  }
   var PN_FUND_16H = 500000;        // quỹ thưởng đơn trước 16h / tháng, chia đều như quỹ cứng
   var PN_16H_START = "2026-12";    // thưởng 16h bắt đầu TÍNH TIỀN từ tháng này; tháng trước đó chỉ xem số thử (anh Minh chốt 25/11/2026)
   var PN_QUALITY_BONUS = 500000;   // thưởng lỗi đơn mức cao nhất mỗi người (dưới 0,5%); 0,5–1% = một nửa; trên 1% = 0
   var PN_LOYALTY_BONUS = 0;        // thưởng gắn bó: 0 = anh Minh vẫn cộng tay (quy chế cũ: 1.000.000đ mỗi 6 tháng liên tục)
   var PN_SCALE = 2520;             // bội chung của 1..10: chia tử/mẫu cho k bạn vẫn ra số nguyên
-  var PN_HALF_LAST_JOIN_DAY = 15;  // mốc ngày 15 (chốt 17/11/2026): vào ngày 1 = đủ thưởng; vào ngày 2–15 = thưởng chia 2; vào từ ngày 16 = không có
-  // Hệ số thưởng lỗi theo NGÀY VÀO trong tháng (bạn đã có quét từ tháng trước thì startDay = 1 = đủ).
-  // Bạn nghỉ giữa tháng (kỳ kết thúc trước cuối tháng) cũng chia 2 (chốt 17/11/2026); vào muộn từ ngày 16 thì vẫn 0.
-  function payNewBonusFactor(startDay, endDay, D){
-    var f = startDay <= 1 ? 1 : (startDay <= PN_HALF_LAST_JOIN_DAY ? 0.5 : 0);
-    if(endDay < D && f > 0.5) f = 0.5;
+  // Hệ số thưởng (chất lượng + 16h) theo NGÀY VÀO LÀM — anh Minh chốt 30/11/2026, THAY cho
+  // bản 17/11 ("vào ngày 2–15 chia 2, từ ngày 16 là 0"): nay vào làm giữa tháng thì THÁNG ĐẦU
+  // KHÔNG có thưởng nào, từ tháng sau mới nhận. Vào đúng ngày 1 vẫn nhận đủ.
+  // joinDay = ngày vào làm nếu rơi trong tháng đang tính, 0 nếu đã làm từ trước.
+  // Nghỉ việc giữa tháng vẫn chia 2 (giữ chốt 17/11/2026).
+  function payNewBonusFactor(joinDay, endDay, D){
+    var f = (!joinDay || joinDay <= 1) ? 1 : 0;
+    if(f > 0 && endDay < D) f = 0.5;
     return f;
   }
   // Thưởng lỗi: dưới 0,5% = 500k; 0,5–1% = 250k; trên 1% = 0 (so sánh bằng số nguyên; đúng 0,5% và đúng 1% đều rơi vào mức 250k)
@@ -3174,7 +3350,7 @@
   /* o = { D, high, ym:"2026-12", lastDay, isCurrentMonth, special:{ngày:true}, cutoff:{ngày:{mau,tu}},
            people:[{key,name,startDay,endDay,days:{ngày:true},rieng,chung,hoan,loiR,loiC}] }  (chỉ các bạn có lương) */
   function payNewCompute(o){
-    var D = o.D, P = o.people, nd = [0], d, FUND = payNewFund(o.high);
+    var D = o.D, P = o.people, nd = [0], d, fundUsed = 0;
     function dateOf(x){ return o.ym + "-" + (x < 10 ? "0" + x : "" + x); }
     for(d = 1; d <= D; d++){
       var cnt = 0;
@@ -3185,7 +3361,7 @@
       p.cung = 0; p.chuan = 0; p.fund16 = 0;
       for(d = p.startDay; d <= p.endDay; d++){
         var n = nd[d];                                         // số bạn đang trong kỳ hôm đó (>= 1 vì chính bạn này đang trong kỳ)
-        p.cung += FUND / D / n;                        // lương cứng trả cố định, không nhân theo ngày công
+        p.cung += payNewFund(o.high, n) / D / n;               // quỹ của ngày đó (1 bạn / từ 2 bạn) ÷ số ngày tháng ÷ số bạn
         p.chuan += 1 / n;                                      // số ngày công "đáng lẽ" của bạn: 1 bạn = cả tháng, 2 bạn = nửa tháng...
       }
       p.chuan = Math.round(p.chuan * 10) / 10;
@@ -3194,14 +3370,21 @@
       p.congHoan = 2000 * p.hoan;
       p.don2 = 2 * p.rieng + p.chung;                          // đơn quy đổi (số nguyên: riêng = 2, chung = 1)
       p.loi2 = 2 * p.loiR + p.loiC;
-      p.factor = payNewBonusFactor(p.startDay, p.endDay, D);   // vào hoặc nghỉ giữa tháng: thưởng chia 2; vào từ ngày 16: cắt
+      p.factor = payNewBonusFactor(p.joinDay, p.endDay, D);    // vào làm giữa tháng: tháng đầu không thưởng; nghỉ giữa tháng: chia 2
       p.quality = payNewQuality(p.loi2, p.don2);
       p.qualityBase = p.quality.amount;
       p.quality = { amount: p.qualityBase * p.factor, note: p.quality.note };
       p.loyalty = PN_LOYALTY_BONUS;
       p.tuS = 0; p.mauS = 0;
-      p.fund16 = PN_FUND_16H / P.length;                       // quỹ 16h chia đều THEO THÁNG cho các bạn có lương tháng đó, không chia theo ngày trong kỳ (anh Minh chốt 25/11/2026)
     });
+    // Quỹ 16h chia đều THEO THÁNG (không chia theo ngày trong kỳ — anh Minh chốt 25/11/2026) cho
+    // các bạn ĐỦ ĐIỀU KIỆN THƯỞNG tháng đó: bạn mới vào giữa tháng không nhận thưởng nên phần quỹ
+    // đó dồn cho những bạn còn lại, không bỏ trống (anh Minh chốt 30/11/2026).
+    var nElig = 0;
+    P.forEach(function(p){ if(p.factor > 0) nElig++; });
+    P.forEach(function(p){ p.fund16 = (p.factor > 0 && nElig) ? PN_FUND_16H / nElig : 0; });
+    // Quỹ cứng thực trả cả tháng (để hiện ra cho dễ đối chiếu): tổng theo từng ngày.
+    for(d = 1; d <= D; d++){ if(nd[d] > 0) fundUsed += payNewFund(o.high, nd[d]) / D; }
     // ---- thưởng đơn trước 16h: tính CHUNG CẢ KHO, CẢ THÁNG (chủ shop chốt 25/11/2026, thay cho cách cũ 17/11
     //      "tử/mẫu mỗi ngày chia cho các bạn có quét hôm đó"). Tỷ lệ = tổng đơn trễ / tổng đơn đến hạn của mọi ngày
     //      thường có số liệu; dưới 10% thì MỌI bạn nhận phần quỹ của mình, từ 10% thì không ai nhận.
@@ -3225,7 +3408,7 @@
       p.bonus16 = (apply16 && h16state === "du" && !o.isCurrentMonth && pass) ? p.fund16 : 0;
       p.total = Math.round(p.cung + p.tienDon + p.congHoan + p.quality.amount + p.bonus16 + p.loyalty);   // làm tròn đồng 1 lần ở cuối
     });
-    return { people: P, nd: nd, X: X, Y: Y, nSpecial: nSpecial, h16state: h16state, fund: FUND, high: !!o.high,
+    return { people: P, nd: nd, X: X, Y: Y, nSpecial: nSpecial, h16state: h16state, fund: Math.round(fundUsed), high: !!o.high,
              days16: days16, tu16: tuAll, mau16: mauAll, pass16: pass16, apply16: apply16 };
   }
   /* PAYNEW-CORE-END */
@@ -3299,7 +3482,8 @@
       payScannedNames(payShiftMonth(year, mon, -1)),
       (isCurrentMonth || isFutureMonth) ? Promise.resolve({}) : payScannedNames(payShiftMonth(year, mon, 1)),
       sbGetAll(T_SPECIAL+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,loai,ghi_chu&order=ngay.asc").catch(function(){ return null; }),
-      sbGetAll(T_CUTOFF+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,san,mau_so,tu_so,trang_thai&order=id.asc").catch(function(){ return null; })
+      sbGetAll(T_CUTOFF+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,san,mau_so,tu_so,trang_thai&order=id.asc").catch(function(){ return null; }),
+      hrLoad()
     ]).then(function(res){
       var khoVan = (res[2] || []).filter(function(e){ return e.error_type === "kho_van"; });
       if(!withErrors) return { res: res, khoVan: khoVan, info: {} };
@@ -3318,9 +3502,43 @@
       });
       var allByKey = {};
       calc.list.forEach(function(p){ allByKey[p.key] = p; });
-      var people = calc.list.filter(function(p){ return p.isReal && p.firstDay; });
-      var byKey = {};
-      people.forEach(function(p){ p.rieng = 0; p.chung = 0; p.hoan = 0; p.loiR = 0; p.loiC = 0; byKey[p.key] = p; });
+      /* ---- Kỳ làm của từng bạn: ƯU TIÊN bảng NHÂN SỰ (ngày vào làm / ngày nghỉ việc do quản lý
+         nhập), chỉ bạn nào chưa khai mới phải đoán theo ngày quét đầu tiên như trước (30/11/2026).
+         Lương cứng tính TỪ NGÀY HÔM SAU ngày vào làm (anh Minh chốt 30/11/2026: vào ngày 15 của
+         tháng 30 ngày = 15 ngày lương). Bạn có khai nhưng cả tháng không quét đơn nào VẪN có trong
+         bảng lương — nếu bỏ ra thì quỹ cứng sẽ chia sai cho người còn lại. ---- */
+      var dirRows = d.res[7], dirMap = {}, people = [], byKey = {}, missingNames = [];
+      (dirRows || []).forEach(function(r){ dirMap[String(r.ten || "").trim().toLowerCase()] = r; });
+      function newPerson(key, name){
+        var p = { key: key, name: name, days: {}, orders: 0, returnsPaid: 0, returnsBoom: 0, workDays: 0, firstDay: null, lastDay: null };
+        return p;
+      }
+      function addPerson(p){ p.rieng = 0; p.chung = 0; p.hoan = 0; p.loiR = 0; p.loiC = 0; people.push(p); byKey[p.key] = p; }
+      (dirRows || []).forEach(function(r){
+        if(r.chuc_vu !== "dong_don") return;                                   // quản lý / NV live không ăn lương đóng đơn
+        var vao = r.ngay_vao_lam, nghi = r.ngay_nghi_viec || null;
+        if(!vao || vao > range.end) return;                                    // chưa vào làm trong tháng này
+        if(nghi && nghi < range.start) return;                                 // đã nghỉ trước tháng này
+        var key = String(r.ten || "").trim().toLowerCase();
+        if(!key) return;
+        var p = allByKey[key] || newPerson(key, String(r.ten).trim());
+        p.joinDay = vao >= range.start ? payDayNum(vao) : 0;                   // 0 = đã làm từ tháng trước
+        p.startDay = p.joinDay ? p.joinDay + 1 : 1;                            // lương cứng từ ngày HÔM SAU ngày vào làm
+        p.quitDay = (nghi && nghi <= range.end) ? payDayNum(nghi) : 0;
+        p.endDay = p.quitDay || D;
+        p.periodDays = Math.max(0, p.endDay - p.startDay + 1);
+        p.fromDir = true;
+        addPerson(p);
+      });
+      calc.list.forEach(function(p){
+        if(byKey[p.key] || !p.isReal || !p.firstDay) return;                   // đã lấy từ bảng nhân sự / là quản lý / không quét gì
+        if(dirMap[p.key] && dirMap[p.key].chuc_vu !== "dong_don") return;      // khai là quản lý/NV live mà vẫn quét đơn: không tính lương
+        if(dirRows !== null) missingNames.push(p.name);                        // có quét nhưng chưa khai -> cảnh báo ở mục Nhân sự
+        p.joinDay = p.startDay > 1 ? p.startDay : 0;                           // chưa khai: đoán như cũ theo ngày quét đầu tiên
+        p.fromDir = false;
+        addPerson(p);
+      });
+      try { hrShowMissing(missingNames); } catch(e){}
       var K = function(raw){ return payStaffKey(raw).toLowerCase(); };
       var nameOf = function(raw){ var k = K(raw); return allByKey[k] ? allByKey[k].name : String(raw).trim(); };
       var pairs = {};
@@ -3386,8 +3604,8 @@
       $("paynew-kpi").innerHTML = ""; $("paynew-rates").innerHTML = ""; payNewRenderSpecial(S);
       return;
     }
-    var sumNew = 0;
-    list.forEach(function(p){ sumNew += p.total; });
+    var sumNew = 0, nElig = 0;
+    list.forEach(function(p){ sumNew += p.total; if(p.factor > 0) nElig++; });
     var h16 = out.h16state, nPass = list.filter(function(p){ return p.h16.pass; }).length;
     $("paynew-kpi").innerHTML =
       '<div class="kpi"><span class="lbl">Tổng lương tháng' + (S.isCurrentMonth ? " (tạm tính)" : "") + '</span><span class="val tabular">'+payMoney(sumNew)+'</span>' +
@@ -3409,20 +3627,23 @@
       else if(S.isCurrentMonth){ h16Val = "chốt cuối tháng"; h16Hint = "trễ tạm tính " + payNewPct(h.rate); }
       else { h16Val = payMoney(p.bonus16); h16Hint = "trễ " + payNewPct(h.rate) + (h.pass ? " — dưới 10%" : " — từ 10% trở lên"); }
       var whole = p.startDay === 1 && p.endDay === S.D;
+      var kyNote = p.fromDir === false ? ' · <b>chưa khai nhân sự</b>, đang đoán theo ngày quét đầu tiên'
+                 : (p.joinDay ? ' · vào làm '+p.joinDay+'/'+pad2(S.mon)+', lương cứng từ hôm sau' : '')
+                   + (p.quitDay ? ' · nghỉ việc '+p.quitDay+'/'+pad2(S.mon) : '');
       var diffNote = p.nc > p.chuan ? "làm "+p.nc+" ngày, hơn chuẩn "+p.chuan : (p.nc < p.chuan ? "làm "+p.nc+" ngày, ít hơn chuẩn "+p.chuan : "làm đủ chuẩn "+p.chuan+" ngày");
       return '<div class="card"><div class="card-head" style="align-items:flex-start;"><div><h2>'+escapeHtml(p.name)+'</h2>' +
-          '<span class="sub" style="margin:0;">'+(whole ? "Cả tháng" : "Kỳ "+p.startDay+"–"+p.endDay+"/"+pad2(S.mon))+' · '+p.nc+' ngày công</span></div>' +
+          '<span class="sub" style="margin:0;">'+(whole ? "Cả tháng" : "Kỳ "+p.startDay+"–"+p.endDay+"/"+pad2(S.mon))+' · '+p.nc+' ngày công'+kyNote+'</span></div>' +
           '<div class="tabular" style="font-size:22px;font-weight:600;white-space:nowrap;">'+payMoney(p.total)+'</div></div>' +
         row("Lương cứng", diffNote, payMoney(p.cung)) +
         row("Tiền đơn và hoàn", p.rieng+" riêng, "+p.chung+" chung, "+p.hoan+" hoàn", payMoney(p.tienDon + p.congHoan)) +
-        row("Thưởng chất lượng", "lỗi "+payNewPct(p.don2 ? p.loi2 / p.don2 : null)+(p.factor === 0.5 ? " · vào hoặc nghỉ giữa tháng: chia 2" : (p.factor === 0 ? " · vào muộn: không có thưởng" : "")), payMoney(p.quality.amount)) +
+        row("Thưởng chất lượng", "lỗi "+payNewPct(p.don2 ? p.loi2 / p.don2 : null)+(p.factor === 0.5 ? " · nghỉ giữa tháng: chia 2" : (p.factor === 0 ? " · mới vào giữa tháng: tháng đầu chưa có thưởng" : "")), payMoney(p.quality.amount)) +
         row("Thưởng đơn trước 16h", h16Hint, h16Val) +
         row("Thưởng gắn bó", p.loyalty ? "" : "chưa gồm trong tổng", p.loyalty ? payMoney(p.loyalty) : "anh cộng tay") +
         '<div class="pn-dt hint" hidden style="margin:8px 0 0;line-height:1.7;">' +
-          '<b>Lương cứng:</b> quỹ '+payMoney(out.fund)+(out.high ? ' (cao điểm)' : ' (thấp điểm)')+' ÷ '+S.D+' ngày, mỗi ngày chia đều cho các bạn đang trong kỳ. Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>' +
+          '<b>Lương cứng:</b> '+(out.high ? 'cao điểm' : 'thấp điểm')+' — quỹ cả kho '+payMoney(payNewFund(out.high, 1))+' nếu hôm đó 1 bạn làm, '+payMoney(payNewFund(out.high, 2))+' nếu từ 2 bạn. Mỗi ngày lấy quỹ của ngày đó ÷ '+S.D+' ngày ÷ số bạn đang trong kỳ. Tháng này thực trả '+payMoney(out.fund)+' cả kho. Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>' +
           '<b>Tiền đơn:</b> '+p.rieng+' × 300đ + '+p.chung+' × 150đ = '+payMoney(p.tienDon)+'. <b>Hoàn:</b> '+p.hoan+' kiện × 2.000đ = '+payMoney(p.congHoan)+'.<br>' +
-          '<b>Chất lượng:</b> lỗi quy đổi '+(p.loi2/2)+' trên '+(p.don2/2)+' đơn quy đổi ('+p.quality.note+', mức '+payMoney(p.qualityBase)+(p.factor === 1 ? '' : ' × '+p.factor+' vì vào hoặc nghỉ giữa tháng')+').<br>' +
-          '<b>16h:</b> quỹ '+payMoney(PN_FUND_16H)+' chia đều theo tháng cho '+list.length+' bạn, phần của bạn '+payMoney(p.fund16)+'. Tỷ lệ trễ chung cả kho cả tháng: '+p.h16.tu+'/'+p.h16.mau+' đơn.</div>' +
+          '<b>Chất lượng:</b> lỗi quy đổi '+(p.loi2/2)+' trên '+(p.don2/2)+' đơn quy đổi ('+p.quality.note+', mức '+payMoney(p.qualityBase)+(p.factor === 1 ? '' : (p.factor === 0 ? ' × 0 vì mới vào giữa tháng' : ' × '+p.factor+' vì nghỉ giữa tháng'))+').<br>' +
+          '<b>16h:</b> quỹ '+payMoney(PN_FUND_16H)+' chia đều theo tháng cho '+nElig+' bạn đủ điều kiện thưởng, phần của bạn '+payMoney(p.fund16)+'. Tỷ lệ trễ chung cả kho cả tháng: '+p.h16.tu+'/'+p.h16.mau+' đơn.</div>' +
         '<button type="button" class="btn ghost small" data-pn-toggle style="margin-top:8px;">Xem cách tính chi tiết</button>' +
       '</div>';
     }).join("") + '</div>';

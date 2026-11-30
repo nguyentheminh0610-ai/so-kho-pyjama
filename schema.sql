@@ -299,3 +299,37 @@ $$;
 -- create policy "anon read access" on monthly_reports for select to anon using (true);
 -- Tuyệt đối không bật RLS mới trên bảng này nếu nó đang tắt — bật lên mà thiếu policy ghi
 -- sẽ làm gãy luôn app Sổ Vận Hành đang chạy (mất quyền insert/update của anon).
+
+-- ================================================================================
+-- NHÂN SỰ KHO (thêm 30/11/2026) — bảng gốc cho mục "Nhân sự" trong tab 6. Lương.
+-- Trước đây sổ phải ĐOÁN ngày vào làm của mỗi bạn từ ngày quét đơn đầu tiên trong
+-- tháng, nên bạn cũ nghỉ phép mấy ngày đầu tháng là bị tưởng "mới vào giữa tháng"
+-- và bị cắt lương cứng oan; bạn nghỉ cả tháng thì biến mất khỏi bảng lương, làm
+-- quỹ cứng chia sai cho người còn lại. Nay ngày vào làm / ngày nghỉ việc / chức vụ
+-- do quản lý nhập tay một lần ở đây, lương cứng tính theo đúng ngày vào làm
+-- (anh Minh chốt 30/11/2026), không còn phụ thuộc ngày tích đơn.
+-- Ghi 1 dòng cho mỗi người, kể cả quản lý (chức vụ quan_ly = không ăn lương đóng đơn).
+-- `ten` phải viết GIỐNG HỆT tên trên nút chọn người trực lúc quét đơn (không phân
+-- biệt hoa/thường), vì lương khớp người theo tên.
+-- ================================================================================
+create table if not exists warehouse_staff (
+  id bigint generated always as identity primary key,
+  ten text not null,                                   -- tên như trên nút chọn người trực, vd "Giáp"
+  chuc_vu text not null default 'dong_don'             -- dong_don = NV đóng đơn (ăn lương theo quy chế) | quan_ly = quản lý/chủ shop (không ăn lương đóng đơn) | live = NV live (lương tính ở Google Sheet riêng) | khac
+    check (chuc_vu in ('dong_don','quan_ly','live','khac')),
+  ngay_vao_lam date not null,                          -- lương cứng tính từ NGÀY HÔM SAU ngày này (chốt 30/11/2026: vào ngày 15 tháng 30 ngày = 15 ngày lương)
+  ngay_nghi_viec date,                                 -- để trống = còn làm
+  ghi_chu text,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists idx_wstaff_ten on warehouse_staff(lower(ten));
+
+alter table warehouse_staff enable row level security;
+drop policy if exists "anon full access" on warehouse_staff;
+create policy "anon full access" on warehouse_staff for all to anon using (true) with check (true);
+
+-- Dữ liệu đang có thật (chạy lại nhiều lần không sao):
+insert into warehouse_staff (ten, chuc_vu, ngay_vao_lam, ghi_chu)
+values ('Giáp', 'dong_don', '2026-10-10', 'NV đóng đơn đầu tiên'),
+       ('Minh', 'quan_ly', '2026-01-01', 'Chủ shop — không ăn lương đóng đơn')
+on conflict do nothing;
