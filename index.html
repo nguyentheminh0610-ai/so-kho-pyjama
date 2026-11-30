@@ -908,7 +908,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 c (bảng Nhân sự gắn thẳng vào thanh Đang trực)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 d (thanh Đang trực chỉ còn nút chọn tên + nút Nhân sự)</span></p>
 </div>
 
 <script>
@@ -1368,13 +1368,13 @@
     var roster = loadStaffRoster();
     var cur = state.staffName || "";
     var co = copackCurrentWith() || "";   // CÁCH MỚI: người đóng cùng (tối đa 2 người trực)
+    // Chỉ còn nút CHỌN TÊN (chủ shop chốt 30/11/2026: bỏ nút "+" và "✕" ở đây) — thêm người
+    // hay cho nghỉ việc làm hẳn trong bảng Nhân sự, mở bằng nút "Nhân sự" bên cạnh.
     staffChipsEl.innerHTML = roster.map(function(n){
       var on = n.toLowerCase() === cur.toLowerCase() || (co && n.toLowerCase() === co.toLowerCase());
-      var x = staffEditMode ? '<span class="x" data-del="'+escapeHtml(n)+'" title="Xoá tên này khỏi danh sách">✕</span>' : "";
-      return '<button type="button" class="staff-chip'+(on ? " on" : "")+'" data-staff="'+escapeHtml(n)+'">'+escapeHtml(n)+x+'</button>';
+      return '<button type="button" class="staff-chip'+(on ? " on" : "")+'" data-staff="'+escapeHtml(n)+'">'+escapeHtml(n)+'</button>';
     }).join("")
-      + '<button type="button" class="staff-chip add" id="staff-add" title="Thêm người mới vào danh sách máy này">+</button>'
-      + '<button type="button" class="staff-chip edit'+(staffEditMode ? " on" : "")+'" id="staff-edit" title="Mở bảng Nhân sự: chức vụ, ngày vào làm, nghỉ việc">'+(staffEditMode ? "Xong" : "✎")+'</button>'
+      + '<button type="button" class="staff-chip edit'+(staffEditMode ? " on" : "")+'" id="staff-edit" title="Mở bảng Nhân sự: chức vụ, ngày vào làm, ngày nghỉ việc">'+(staffEditMode ? "Đóng" : "Nhân sự")+'</button>'
       + (co ? '<span class="hint" style="flex-basis:100%;margin:4px 0 0;"><b>Đóng chung: '+escapeHtml(cur)+' + '+escapeHtml(co)+'</b> — mỗi người 150đ/đơn, tự tắt lúc 00:00. Bấm lại tên để bỏ.</span>' : '');
     staffBoxEl.classList.toggle("none-selected", !cur);
   }
@@ -3261,6 +3261,9 @@
                          .map(function(r){ return String(r.ten || "").trim(); })
                          .filter(function(n){ return !!n; });
       try { renderStaffChips(); } catch(e){}
+      // Màn "Hôm nay ai đang trực?" bật lên TRƯỚC khi tải xong bảng này nên lúc đầu còn hiện
+      // danh sách cũ lưu trên máy — vẽ lại cho khớp bảng Nhân sự (sửa 30/11/2026).
+      try { if(staffGateEl && !staffGateEl.hidden) openStaffGate(); } catch(e){}
       return hrRows;
     }).catch(function(){ hrRows = null; return null; });
   }
