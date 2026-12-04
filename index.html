@@ -846,7 +846,9 @@
         chung <b>mã vận đơn</b> với lúc kho tích đơn — nhân viên kho tích đúng mã này ở mục 1 sẽ tự thấy cảnh
         báo kèm lý do để biết cách xử lý, còn đơn vẫn tích bình thường như mọi đơn khác.
         Cột <b>Người đóng đơn</b> không phải người ghi lỗi — sổ tự tra mã vận đơn này sang mục 1/mục 2 để
-        tìm ai đã quét chính đơn đó; hiện <b>—</b> nghĩa là mã không có trong sổ đã quét (đơn cũ hoặc gõ sai mã).</p>
+        tìm ai đã quét chính đơn đó; hiện <b>—</b> nghĩa là mã không có trong sổ đã quét (đơn cũ hoặc gõ sai mã).
+        <b>Mỗi mã vận đơn chỉ ghi 1 lỗi</b> — ghi lại mã đã có thì sổ báo trùng kèm ngày đã ghi.
+        <b>Tỷ lệ lỗi tính theo ngày tích đơn</b>: lỗi ghi muộn vẫn tính vào tháng bạn kho đã tích đơn đó, không phải tháng ghi lỗi.</p>
       <div class="filter-row" style="margin-top:0;">
         <input type="text" id="errlog-code" placeholder="Mã vận đơn…" autocomplete="off" style="max-width:200px;" />
         <select id="errlog-type">
@@ -859,6 +861,10 @@
         <button class="btn ghost small" id="errlog-add">Ghi lại</button>
       </div>
       <div class="toast" id="errlog-toast"></div>
+      <div class="filter-row" style="margin-top:10px;">
+        <input type="search" id="errlog-search" placeholder="Tìm lỗi theo mã vận đơn…" autocomplete="off" style="max-width:280px;" />
+        <span class="sub" style="margin:0;" id="errlog-search-info"></span>
+      </div>
       <div class="twrap" style="margin-top:10px;">
         <table>
           <thead><tr><th>Mã vận đơn</th><th>Loại lỗi</th><th>Lý do</th><th>Người đóng đơn</th><th>Ngày ghi</th><th></th></tr></thead>
@@ -930,7 +936,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 04/12/2026 b (Hoàn về chưa nhận: khung cuộn ~4 dòng)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 04/12/2026 c (Thống kê lỗi: 1 mã 1 lỗi, tìm theo mã, % lỗi theo ngày tích)</span></p>
 </div>
 
 <script>
@@ -2744,8 +2750,19 @@
       sbGetAll(T_MATCH+"?status=eq.pending&select=platform,match_key,loai,updated_at&order=updated_at.asc,id.asc"),
       surplusQuery,
       sbGetAll(T_RETURNS+"?has_problem=eq.true&scan_date=gte."+monthStart+"&scan_date=lte."+end+"&select=complaint_status,complaint_result&order=id.asc"),
-      sbGetAll(T_ERRLOG+"?created_at=gte."+monthStart+"T00:00:00&created_at=lte."+end+"T23:59:59&select=code,error_type,detail_reason&order=id.asc")
+      // lỗi ghi từ đầu tháng trở đi, lát nữa lọc lại theo NGÀY TÍCH đơn (xem errInRange)
+      sbGetAll(T_ERRLOG+"?created_at=gte."+monthStart+"T00:00:00&select=code,error_type,detail_reason,created_at&order=id.asc")
     ]).then(function(results){
+      var dates = {};
+      return fetchPackerByCodes((results[5] || []).map(function(e){ return e.code; }), dates).then(function(packerMap){
+        results[5] = (results[5] || []).filter(function(e){
+          var sd = dates[errKey(e.code)];
+          return errInRange(e, sd && sd.d, { start: monthStart, end: end });
+        });
+        results.push(packerMap);
+        return results;
+      });
+    }).then(function(results){
       var returnsRows = results[0];
       var outboundRows = results[1];
       var outstandingRows = results[2];
@@ -2794,7 +2811,7 @@
             '<span><span class="dot dot-crit"></span>Thất bại <b>'+crFail+'</b></span>' +
             '<span><span class="dot dot-warn"></span>Đang chờ <b>'+crPending+'</b></span>' +
           '</div></div>';
-      tilesHtml += '<div class="kpi kpi-compound"><span class="lbl">Lỗi shop trong tháng</span>' +
+      tilesHtml += '<div class="kpi kpi-compound"><span class="lbl" title="Tính theo ngày tích đơn, không theo ngày ghi lỗi">Lỗi shop trong tháng</span>' +
           '<span class="val tabular">'+totalErrShop+'</span>' +
           '<div class="mini-bars">' +
             errBarRow("Kho vận", errKhoVan, "var(--ink-3)") +
@@ -2816,7 +2833,7 @@
           '<span class="foot">'+errKhoVan+' lỗi / '+khoVanDenom+' đơn đi · '+rateNote+'</span></div>';
       kpiGrid.innerHTML = tilesHtml;
 
-      renderStaffErrorCards(errLogMonthRows, outboundRows, returnsRows, tilesHtml);
+      renderStaffErrorCards(errLogMonthRows, outboundRows, returnsRows, tilesHtml, results[6]);
       renderDashOutstanding(outstandingRows);
       renderDashSurplus(surplusRows);
       updateListsBadge();
@@ -2829,7 +2846,7 @@
      thêm thẻ vào lưới KPI, không chặn phần còn lại của Tổng quan.
      Chỉ đếm lỗi KHO VẬN: lỗi sản phẩm là của nhà cung cấp, lỗi khách quan là của
      khách — không phải việc của người đóng đơn. */
-  function renderStaffErrorCards(errRows, outRows, retRows, baseHtml){
+  function renderStaffErrorCards(errRows, outRows, retRows, baseHtml, packerMap){
     var kpiGrid = $("kpi-grid");
     var khoVanRows = (errRows || []).filter(function(e){ return e.error_type === "kho_van"; });
     if(!khoVanRows.length) return;
@@ -2849,7 +2866,7 @@
       });
     }
     countScan(outRows, "out"); countScan(retRows, "ret");
-    fetchPackerByCodes(khoVanRows.map(function(e){ return e.code; })).then(function(map){
+    Promise.resolve(packerMap || fetchPackerByCodes(khoVanRows.map(function(e){ return e.code; }))).then(function(map){
       if(kpiGrid.innerHTML.indexOf(baseHtml) !== 0) return;   // dashboard đã vẽ lại trong lúc chờ
       var byStaff = {}, order = [], unknown = 0;
       khoVanRows.forEach(function(e){
@@ -3084,7 +3101,7 @@
     Promise.all([
       sbGetAll(T_OUTBOUND+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&select=staff,scan_date&order=id.asc"),
       sbGetAll(T_RETURNS+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&select=staff,scan_date,return_type&order=id.asc"),
-      sbGetAll(T_ERRLOG+"?created_at=gte."+range.start+"T00:00:00&created_at=lte."+range.end+"T23:59:59&select=code,error_type&order=id.asc"),
+      sbGetAll(T_ERRLOG+"?created_at=gte."+range.start+"T00:00:00&select=code,error_type,created_at&order=id.asc"),   // lọc lại theo ngày tích (errInRange)
       payScannedNames(payShiftMonth(year, mon, -1)),
       (isCurrentMonth || isFutureMonth) ? Promise.resolve({}) : payScannedNames(payShiftMonth(year, mon, 1))
     ]).then(function(res){
@@ -3095,7 +3112,9 @@
       // chưa truy được ai gây lỗi; nay mục 5 tra ngược mã vận đơn ra người đóng
       // nên tính riêng được, người làm sạch không còn bị kéo theo lỗi người khác.
       // Lỗi không tra được người thì không tính cho ai (nêu rõ ở thẻ KPI).
-      return fetchPackerByCodes(khoVanRows.map(function(e){ return e.code; })).then(function(packerMap){
+      var dates = {};
+      return fetchPackerByCodes(khoVanRows.map(function(e){ return e.code; }), dates).then(function(packerMap){
+        khoVanRows = khoVanRows.filter(function(e){ var sd = dates[errKey(e.code)]; return errInRange(e, sd && sd.d, range); });
         return { outRows: outRows, retRows: retRows, khoVanRows: khoVanRows, packerMap: packerMap, prevNames: res[3] || {}, nextNames: res[4] || {} };
       });
     }).then(function(d){
@@ -3500,7 +3519,7 @@
     function chunks(arr){ var out = []; for(var i = 0; i < arr.length; i += ERRSTAFF_CHUNK) out.push(arr.slice(i, i + ERRSTAFF_CHUNK)); return out; }
     function lookup(list){
       return Promise.all(chunks(list).map(function(ch){
-        return sbGet(T_OUTBOUND + "?code=in.(" + ch.map(encodeURIComponent).join(",") + ")&select=code,staff,co_staff");
+        return sbGet(T_OUTBOUND + "?code=in.(" + ch.map(encodeURIComponent).join(",") + ")&select=code,staff,co_staff,scan_date");
       })).then(function(all){ var rows = []; all.forEach(function(a){ rows = rows.concat(a || []); }); return rows; });
     }
     function good(r){ var s = String(r.staff || "").trim(); return s && !looksLikeTrackingCode(s); }
@@ -3508,7 +3527,7 @@
       var map = {};
       rows.forEach(function(r){
         var k = String(r.code || "").trim().toLowerCase();
-        if(k && good(r) && !map[k]) map[k] = { staff: String(r.staff).trim(), co: r.co_staff ? String(r.co_staff).trim() : null };
+        if(k && good(r) && !map[k]) map[k] = { staff: String(r.staff).trim(), co: r.co_staff ? String(r.co_staff).trim() : null, date: r.scan_date || "" };
       });
       var missing = uniq.filter(function(c){ return !map[c.toLowerCase()]; });
       if(!missing.length) return map;
@@ -3531,7 +3550,7 @@
         return lookup(trackings).then(function(rows3){
           rows3.forEach(function(r){
             var ok = via[String(r.code || "").trim().toLowerCase()];
-            if(ok && good(r) && !map[ok]) map[ok] = { staff: String(r.staff).trim(), co: r.co_staff ? String(r.co_staff).trim() : null };
+            if(ok && good(r) && !map[ok]) map[ok] = { staff: String(r.staff).trim(), co: r.co_staff ? String(r.co_staff).trim() : null, date: r.scan_date || "" };
           });
           return map;
         });
@@ -3553,7 +3572,7 @@
     return Promise.all([
       sbGetAll(T_OUTBOUND+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&select=code,staff,co_staff,scan_date&order=id.asc"),
       sbGetAll(T_RETURNS+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&select=staff,scan_date,return_type&order=id.asc"),
-      withErrors ? sbGetAll(T_ERRLOG+"?created_at=gte."+range.start+"T00:00:00&created_at=lte."+range.end+"T23:59:59&select=code,error_type&order=id.asc") : Promise.resolve([]),
+      withErrors ? sbGetAll(T_ERRLOG+"?created_at=gte."+range.start+"T00:00:00&select=code,error_type,created_at&order=id.asc") : Promise.resolve([]),   // lọc lại theo ngày tích (errInRange)
       payScannedNames(payShiftMonth(year, mon, -1)),
       (isCurrentMonth || isFutureMonth) ? Promise.resolve({}) : payScannedNames(payShiftMonth(year, mon, 1)),
       sbGetAll(T_SPECIAL+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,loai,ghi_chu&order=ngay.asc").catch(function(){ return null; }),
@@ -3562,7 +3581,11 @@
     ]).then(function(res){
       var khoVan = (res[2] || []).filter(function(e){ return e.error_type === "kho_van"; });
       if(!withErrors) return { res: res, khoVan: khoVan, info: {} };
-      return fetchPackerInfoByCodes(khoVan.map(function(e){ return e.code; })).then(function(info){ return { res: res, khoVan: khoVan, info: info }; });
+      return fetchPackerInfoByCodes(khoVan.map(function(e){ return e.code; })).then(function(info){
+        // lỗi thuộc tháng TÍCH đơn (chốt 04/12/2026): bỏ lỗi của đơn tích tháng khác, giữ lỗi ghi muộn của đơn tích tháng này
+        khoVan = khoVan.filter(function(e){ var f = info[errKey(e.code)]; return errInRange(e, f && f.date, range); });
+        return { res: res, khoVan: khoVan, info: info };
+      });
     }).then(function(d){
       var outRows = d.res[0] || [], retRows = d.res[1] || [], special = d.res[5], cutRows = d.res[6];
       var canon = {};
@@ -3890,7 +3913,21 @@
      gây lỗi. Chủ shop cần biết lỗi của ai, nên tra ngược theo MÃ VẬN ĐƠN sang chính
      dòng quét ở mục 2 (đơn đi) / mục 1 (đơn hoàn) để lấy người đã đóng đơn đó. */
   var ERRSTAFF_CHUNK = 60;   // số mã mỗi lần gọi — URL `code=in.(...)` dài quá sẽ bị từ chối
-  function fetchPackerByCodes(codes){
+  /* dateOut (không bắt buộc): object rỗng truyền vào, hàm điền mã (chữ thường) -> NGÀY TÍCH đơn đó
+     (scan_date, ưu tiên dòng đơn ĐI). Dùng để xếp lỗi vào tháng đã tích đơn (chốt 04/12/2026). */
+  function errDateFromRows(all, dateOut, keyOf){
+    if(!dateOut) return;
+    all.forEach(function(rows, idx){
+      var isOut = (idx % 2 === 0);   // jobs xếp xen kẽ: đơn đi, đơn hoàn
+      (rows || []).forEach(function(r){
+        var k = keyOf(r);
+        if(!k || !r.scan_date) return;
+        if(isOut){ if(!dateOut[k] || dateOut[k].ret || r.scan_date < dateOut[k].d) dateOut[k] = { d: r.scan_date }; }
+        else if(!dateOut[k]) dateOut[k] = { d: r.scan_date, ret: 1 };
+      });
+    });
+  }
+  function fetchPackerByCodes(codes, dateOut){
     var uniq = [], seen = {};
     codes.forEach(function(c){
       var v = String(c == null ? "" : c).trim();
@@ -3900,12 +3937,13 @@
     if(!uniq.length) return Promise.resolve({});
     var jobs = [];
     for(var i = 0; i < uniq.length; i += ERRSTAFF_CHUNK){
-      var filter = "?code=in.(" + uniq.slice(i, i + ERRSTAFF_CHUNK).map(encodeURIComponent).join(",") + ")&select=code,staff";
+      var filter = "?code=in.(" + uniq.slice(i, i + ERRSTAFF_CHUNK).map(encodeURIComponent).join(",") + ")&select=code,staff,scan_date";
       jobs.push(sbGet(T_OUTBOUND + filter));
       jobs.push(sbGet(T_RETURNS + filter));
     }
     return Promise.all(jobs).then(function(all){
       var map = {};
+      errDateFromRows(all, dateOut, function(r){ return String(r.code || "").trim().toLowerCase(); });
       all.forEach(function(rows){
         (rows || []).forEach(function(r){
           var k = String(r.code || "").trim().toLowerCase();
@@ -3944,11 +3982,12 @@
         if(!trackings.length) return map;
         var lookupJobs = [];
         for(var k2 = 0; k2 < trackings.length; k2 += ERRSTAFF_CHUNK){
-          var f2 = "?code=in.(" + trackings.slice(k2, k2 + ERRSTAFF_CHUNK).map(encodeURIComponent).join(",") + ")&select=code,staff";
+          var f2 = "?code=in.(" + trackings.slice(k2, k2 + ERRSTAFF_CHUNK).map(encodeURIComponent).join(",") + ")&select=code,staff,scan_date";
           lookupJobs.push(sbGet(T_OUTBOUND + f2));
           lookupJobs.push(sbGet(T_RETURNS + f2));
         }
         return Promise.all(lookupJobs).then(function(all2){
+          errDateFromRows(all2, dateOut, function(r){ return viaTracking[String(r.code || "").trim().toLowerCase()]; });
           all2.forEach(function(rows){
             (rows || []).forEach(function(r){
               var tk = String(r.code || "").trim().toLowerCase();
@@ -3964,15 +4003,28 @@
     }).catch(function(err){ console.error("packer lookup error", err); return {}; });
   }
 
+  /* Lỗi thuộc THÁNG NÀO = ngày bạn kho TÍCH đơn đó, không phải ngày ghi lỗi (anh Minh chốt 04/12/2026).
+     Ví dụ: Giáp tích đơn A hôm nay, 2 tháng sau mới ghi lỗi cho mã A -> lỗi vẫn tính vào % lỗi của
+     tháng này. Vì vậy các chỗ tính tỷ lệ lỗi tải lỗi ghi TỪ đầu tháng trở đi (không chặn cuối tháng)
+     rồi lọc lại bằng hàm này. Mã không tra được ngày tích (kho chưa quét / gõ sai mã) thì đành tính
+     theo ngày ghi lỗi như cũ. scanDate: chuỗi "YYYY-MM-DD" hoặc rỗng. */
+  function errInRange(e, scanDate, range){
+    var d = scanDate || String(e.created_at || "").slice(0, 10);
+    return d >= range.start && d <= range.end;
+  }
+  function errKey(code){ return String(code == null ? "" : code).trim().toLowerCase(); }
   var errLogCache = [];
   var errPackerMap = {};   // mã vận đơn (thường) -> tên người đã quét đơn đó
+  var errScanDateMap = {}; // mã vận đơn (thường) -> { d: ngày tích }
   function loadErrorLog(){
     var body = $("errlog-body");
-    sbGet(T_ERRLOG+"?order=created_at.desc&limit=300").then(function(rows){
+    // tải HẾT (không cắt 300 dòng mới nhất) để ô tìm theo mã và việc dò trùng thấy cả ca cũ
+    sbGetAll(T_ERRLOG+"?order=created_at.desc,id.desc").then(function(rows){
       errLogCache = rows;
       renderErrorLog(rows);
-      return fetchPackerByCodes(rows.map(function(e){ return e.code; })).then(function(map){
-        errPackerMap = map;
+      var dates = {};
+      return fetchPackerByCodes(rows.map(function(e){ return e.code; }), dates).then(function(map){
+        errPackerMap = map; errScanDateMap = dates;
         renderErrorLog(errLogCache);   // vẽ lại khi đã tra xong người đóng
       });
     }).catch(function(err){
@@ -3980,21 +4032,37 @@
       console.error(err);
     });
   }
-  function renderErrorLog(rows){
+  function errDay(e){ return e.created_at ? fmtDate(e.created_at.slice(0,10)) : ""; }
+  function renderErrorLog(allRows){
     var body = $("errlog-body");
-    $("errlog-count").textContent = rows.length ? rows.length + " ca đã ghi" : "";
-    if(!rows.length){ body.innerHTML = '<tr class="empty-row"><td colspan="6">Chưa ghi ca lỗi nào.</td></tr>'; return; }
+    $("errlog-count").textContent = allRows.length ? allRows.length + " ca đã ghi" : "";
+    // Mã bị ghi nhiều lần (ca cũ, trước khi chặn trùng 04/12/2026): gom theo mã để gắn nhãn "Trùng" kèm ngày của các lần ghi kia.
+    var byCode = {};
+    allRows.forEach(function(e){ var k = errKey(e.code); if(k) (byCode[k] = byCode[k] || []).push(e); });
+    var q = errKey($("errlog-search").value);
+    var rows = q ? allRows.filter(function(e){ return errKey(e.code).indexOf(q) !== -1; }) : allRows;
+    $("errlog-search-info").textContent = q ? ("Tìm thấy " + rows.length + " / " + allRows.length + " ca") : "";
+    if(!allRows.length){ body.innerHTML = '<tr class="empty-row"><td colspan="6">Chưa ghi ca lỗi nào.</td></tr>'; return; }
+    if(!rows.length){ body.innerHTML = '<tr class="empty-row"><td colspan="6">Không có ca lỗi nào cho mã chứa “'+escapeHtml($("errlog-search").value.trim())+'”.</td></tr>'; return; }
     body.innerHTML = rows.map(function(e){
-      var packer = errPackerMap[String(e.code || "").trim().toLowerCase()];
+      var packer = errPackerMap[errKey(e.code)];
+      var scan = errScanDateMap[errKey(e.code)];
       var packerCell = packer
         ? '<span class="who" style="margin-left:0;">'+escapeHtml(packer)+'</span>'
         : '<span style="color:var(--ink-3);" title="Không tìm thấy mã này trong đơn đã quét (đơn cũ hoặc gõ sai mã)">—</span>';
+      if(scan && scan.d){
+        packerCell += '<div class="sub" style="margin:2px 0 0;white-space:nowrap;" title="Lỗi này tính vào tỷ lệ lỗi của tháng tích đơn">'+(scan.ret ? "hoàn về " : "tích ")+fmtDate(scan.d)+'</div>';
+      }
+      var others = (byCode[errKey(e.code)] || []).filter(function(o){ return o.id !== e.id; });
+      var dupNote = others.length
+        ? '<div style="color:var(--crit-ink);font-size:12px;font-weight:600;margin-top:2px;">Trùng mã — đã ghi '+others.map(errDay).join(", ")+'</div>'
+        : '';
       return '<tr>' +
-        '<td class="mono">'+escapeHtml(e.code)+'</td>' +
+        '<td class="mono">'+escapeHtml(e.code)+dupNote+'</td>' +
         '<td><span class="badge pending" style="background:var(--crit-soft);color:var(--crit-ink);">'+escapeHtml(SHOP_ERROR_LABELS[e.error_type]||e.error_type)+'</span></td>' +
         '<td>'+(e.detail_reason ? '<b>'+escapeHtml(DETAIL_REASON_LABELS[e.detail_reason]||e.detail_reason)+'</b> — ' : '')+escapeHtml(e.reason||"")+'</td>' +
         '<td>'+packerCell+'</td>' +
-        '<td class="tabular">'+fmtDate(e.created_at ? e.created_at.slice(0,10) : "")+'</td>' +
+        '<td class="tabular">'+errDay(e)+'</td>' +
         '<td><button type="button" class="review-save errlog-del" data-id="'+e.id+'">Xoá</button></td>' +
       '</tr>';
     }).join("");
@@ -4024,8 +4092,23 @@
     if(!reason){ showToast("errlog-toast","err","Chưa nhập lý do cụ thể."); reasonInput.focus(); return; }
     var btn = $("errlog-add");
     btn.disabled = true; btn.textContent = "Đang lưu…";
-    insertRow(T_ERRLOG, { code: code, error_type: errorType, detail_reason: detailReason, reason: reason, staff: state.staffName || null }).then(function(){
+    // MỖI MÃ VẬN ĐƠN CHỈ 1 LỖI (anh Minh chốt 04/12/2026): hỏi thẳng máy chủ trước khi ghi (không tin
+    // danh sách đang mở — máy khác / lượt CSKH tự động có thể vừa ghi). Trùng thì báo ngày đã ghi và
+    // lọc bảng về đúng mã đó để xem lại; muốn đổi nội dung thì Xoá dòng cũ rồi ghi lại.
+    sbGet(T_ERRLOG+"?code=ilike."+encodeURIComponent(code.replace(/[*%\\]/g, ""))+"&select=id,code,error_type,detail_reason,created_at&order=created_at.asc").then(function(dups){
+      dups = (dups || []).filter(function(o){ return errKey(o.code) === errKey(code); });
+      if(dups.length){
+        var o = dups[0];
+        showToast("errlog-toast","err","Mã "+code+" đã ghi lỗi ngày "+dups.map(errDay).join(", ")+" ("+(SHOP_ERROR_LABELS[o.error_type]||o.error_type)+
+          (o.detail_reason ? " · "+(DETAIL_REASON_LABELS[o.detail_reason]||o.detail_reason) : "")+"). Mỗi mã vận đơn chỉ ghi 1 lỗi — muốn sửa thì Xoá dòng cũ rồi ghi lại.");
+        $("errlog-search").value = code;
+        loadErrorLog();
+        return { dupBlocked: true };
+      }
+      return insertRow(T_ERRLOG, { code: code, error_type: errorType, detail_reason: detailReason, reason: reason, staff: state.staffName || null });
+    }).then(function(r){
       btn.disabled = false; btn.textContent = "Ghi lại";
+      if(r && r.dupBlocked) return;
       codeInput.value = ""; reasonInput.value = ""; populateDetailReasonOptions();
       showToast("errlog-toast","ok","Đã ghi nhận "+SHOP_ERROR_LABELS[errorType]+" cho mã "+code+".");
       // Không tra được người đóng thường là do ghi nhầm MÃ ĐƠN HÀNG của sàn thay vì
@@ -4043,6 +4126,7 @@
     });
   }
   $("errlog-add").addEventListener("click", addErrorLogEntry);
+  $("errlog-search").addEventListener("input", function(){ renderErrorLog(errLogCache); });
   $("errlog-reason").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addErrorLogEntry(); } });
   $("errlog-type").addEventListener("change", populateDetailReasonOptions);
   populateDetailReasonOptions();
