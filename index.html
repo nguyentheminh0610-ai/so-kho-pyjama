@@ -641,16 +641,6 @@
       </div>
     </div>
 
-    <!-- ===== CÁCH MỚI (tạm thời) — ĐÓNG CHUNG, chỉ quản lý thấy ===== -->
-    <div class="scan-layout" id="copack-mgr" style="margin-top:16px;" hidden>
-      <div class="card">
-        <h2>Kiểm tra đóng chung theo ngày <span class="count-chip">cách mới · tạm thời</span></h2>
-        <label class="field-label">Ngày</label>
-        <div style="display:flex;gap:8px;"><input type="date" id="cc-date" /><button class="btn ghost" id="cc-run">Kiểm tra</button><button class="btn ghost" id="cc-run7">7 ngày gần nhất</button></div>
-        <div id="cc-result" style="margin-top:10px;"></div>
-      </div>
-    </div>
-
     <div class="scan-layout" style="margin-top:16px;">
       <div class="card">
         <h2>Đơn đã in nhưng chưa đóng được</h2>
@@ -753,8 +743,9 @@
       <div class="card-head">
         <h2>Danh sách đã tích</h2>
         <div class="seg" id="lists-type-seg">
-          <button type="button" data-v="returns" class="on">Đơn hoàn</button>
           <button type="button" data-v="outbound">Đơn đi</button>
+          <button type="button" data-v="returns" class="on">Đơn hoàn</button>
+          <button type="button" data-v="unpacked">Đã in nhưng chưa đóng được</button>
         </div>
       </div>
 
@@ -807,6 +798,30 @@
         <p class="hint" style="margin:0 0 10px;">Mỗi cột là 1 ngày, xếp từ trái sang phải — cuộn ngang để xem hết. Gõ mã vào ô tìm kiếm để lọc nhanh.</p>
         <div class="daygrid-topscroll" id="outlist-topscroll"><div id="outlist-topscroll-inner"></div></div>
         <div class="daygrid" id="outlist-daygrid"><div class="empty-state">Đang tải…</div></div>
+      </div>
+
+      <!-- ĐÃ IN NHƯNG CHƯA ĐÓNG ĐƯỢC (thêm 04/12/2026): xem lại theo ngày + quản lý sửa/xoá -->
+      <div id="lists-unpacked-view" hidden>
+        <div class="filter-row" style="margin-top:12px;">
+          <input type="text" id="unplist-search" placeholder="Tìm mã đơn…" autocomplete="off" />
+          <select id="unplist-range">
+            <option value="7">7 ngày qua</option>
+            <option value="30">30 ngày qua</option>
+            <option value="thismonth" selected>Tháng này</option>
+            <option value="lastmonth">Tháng trước</option>
+            <option value="custom">Chọn tháng khác…</option>
+          </select>
+          <input type="month" id="unplist-month" hidden />
+          <label class="inline"><input type="checkbox" id="unplist-pending-only" /> Chỉ đơn chưa đi</label>
+          <button class="btn ghost small" id="unplist-refresh">Làm mới</button>
+        </div>
+        <p class="hint" style="margin:0 0 10px;">Các đơn bạn kho ghi "đã in nhưng chưa đóng được", ngày gần nhất lên trên. Đơn ghi <b>Hết hàng</b> được miễn tính trễ <b>3 ngày</b> kể từ lần ghi đầu tiên (quá 3 ngày tính như thường) — nếu kiểm lại thấy kho <b>vẫn còn hàng</b> thì quản lý bấm <b>Sửa</b> đổi sang "Khác": đơn bị tính trễ lại từ lần quét 20:00 kế tiếp và <b>bị khoá</b>, bạn kho không ghi "Hết hàng" lại được nữa. <b>Xoá</b> chỉ dùng khi ghi nhầm (không khoá). Đơn chưa in phiếu (chưa có mã vận đơn) thì gõ <b>mã đơn</b> của sàn vào ô quét.</p>
+        <div class="twrap">
+          <table>
+            <thead><tr><th>Mã đơn</th><th>Sàn</th><th>Lý do</th><th>Ghi chú</th><th>Người ghi</th><th>Giờ</th><th>Tình trạng</th><th></th></tr></thead>
+            <tbody id="unplist-body"><tr class="empty-row"><td colspan="8">Đang tải…</td></tr></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
@@ -973,6 +988,8 @@
   // Lý do đơn đã in nhưng chưa đóng được trong ngày.
   // Chốt 17/11/2026: chỉ còn 2 lý do. Giữ nhãn cũ để dòng chưa chuyển (nếu còn) vẫn hiện đúng chữ.
   var UNPACKED_REASON_LABELS = { het_hang:"Hết hàng", khac:"Khác", thieu_hang:"Thiếu hàng (cũ)", loi_hang:"Lỗi hàng (cũ)" };
+  var UNPACKED_LOCK = "[Quản lý: kho còn hàng]"; // dấu khoá (04/12/2026): mã đã bị quản lý gỡ "Hết hàng" thì không ghi "Hết hàng" lại được
+  var UNPACKED_HH_DAYS = 3;  // "Hết hàng" chỉ miễn tính trễ 3 ngày kể từ lần ghi đầu tiên (chốt 04/12/2026)
   var UNPACKED_OTHER_MIN = 10; // "Khác" phải ghi lý do chi tiết tối thiểu 10 ký tự (database cũng kiểm)
   var UNPACKED_STALE_DAYS = 7; // quản lý được cảnh báo nhẹ khi đơn treo quá 7 ngày
   var RECON_PERIODS = 3; // gộp 3 kỳ báo cáo gần nhất khi đối chiếu tự động
@@ -1629,6 +1646,8 @@
        - da_tich=false "Đã in phiếu, chưa đóng": phiếu còn trong kho. Bạn kho tích đơn đi là app BỎ NGAY
          khỏi cảnh báo (so với Tích đơn đi mỗi lần tải), không chờ job.
        - da_tich=true "Đã đóng, hãng chưa lấy": kiện bỏ sót trong kho. Giữ tới lần quét 20:00 sau.
+       - Chốt 04/12/2026: đơn chưa tích mà bạn kho đã ghi "Hết hàng" tách ra khu riêng (không tính trễ);
+         đơn HOẢ TỐC không còn nằm trong bảng này (job bỏ ra từ nguồn).
      Nhóm <= LATE_SHOW_MAX đơn hiện thẳng mã vận đơn; nhiều hơn thì thu gọn sau nút "Xem".
      Đầu ca: mỗi người mỗi ngày phải bấm xác nhận đã xem (màn chặn) — ghi vào warehouse_late_ack.
      Bảng chưa tạo / lỗi mạng -> ẩn cả khối, không chặn ai. */
@@ -1637,6 +1656,7 @@
   var LATE_ACK_KEY = "kho_late_ack"; // "yyyy-mm-dd|tên" đã xác nhận trên máy này
   var LATE_GROUPS = [
     { key:"unpacked", cls:"", name:"Đã in phiếu, chưa đóng", hint:"Phiếu còn trong kho. Tìm phiếu và đóng ngay — tích đơn đi là tự hết." },
+    { key:"hethang", cls:"packed", name:"Hết hàng", hint:"Miễn tính trễ 3 ngày kể từ lần ghi hết hàng đầu tiên, quá 3 ngày bị tính như thường. Kho còn hàng thì quản lý sửa ở Danh sách → Đã in nhưng chưa đóng được." },
     { key:"packed", cls:"packed", name:"Đã đóng, hãng chưa lấy", hint:"Kiện còn sót trong kho. Tìm kiện và giao shipper." }
   ];
   var lateState = { items:[], open:{}, ackChecked:null, acked:false };
@@ -1651,22 +1671,32 @@
     sbGet(T_LATE + "?select=*&order=han.asc,ma_van_don.asc").then(function(rows){
       rows = rows || [];
       var pending = rows.filter(function(r){ return !r.da_tich; }).map(function(r){ return r.ma_van_don; });
-      if(!pending.length) return { rows:rows, ticked:{}, reasons:{} };
+      if(!pending.length) return { rows:rows, ticked:{}, reasons:{}, rkeys:{} };
       return Promise.all([
         sbGet(T_OUTBOUND + "?code=" + encodeURIComponent(lateInList(pending)) + "&select=code"),
-        sbGet(T_UNPACKED + "?code=" + encodeURIComponent(lateInList(pending)) + "&select=code,reason,note&order=created_at.asc").catch(function(){ return []; })
+        sbGet(T_UNPACKED + "?code=" + encodeURIComponent(lateInList(pending)) + "&select=code,reason,note,created_at&order=created_at.asc").catch(function(){ return []; })
       ]).then(function(res){
         var ticked = {}, reasons = {};
         (res[0] || []).forEach(function(r){ ticked[String(r.code).toUpperCase()] = true; });
-        (res[1] || []).forEach(function(r){ reasons[String(r.code).toUpperCase()] = (UNPACKED_REASON_LABELS[r.reason] || r.reason || "") + (r.note ? ": " + r.note : ""); });
-        return { rows:rows, ticked:ticked, reasons:reasons };
+        var rkeys = {}, hhFirst = {};
+        (res[1] || []).forEach(function(r){ var c = String(r.code).toUpperCase(); rkeys[c] = (rkeys[c] === "khoa" || String(r.note || "").indexOf("[Quản lý") === 0) ? "khoa" : r.reason;
+          if(r.reason === "het_hang" && !hhFirst[c]) hhFirst[c] = dateStr(new Date(r.created_at)); reasons[c] = (UNPACKED_REASON_LABELS[r.reason] || r.reason || "") + (r.note ? ": " + r.note : ""); });
+        Object.keys(rkeys).forEach(function(c){   /* "Hết hàng" chỉ miễn 3 ngày kể từ lần ghi đầu (chốt 04/12/2026) */
+          if(rkeys[c] === "het_hang" && hhFirst[c] && lateDays(hhFirst[c]) >= UNPACKED_HH_DAYS){
+            rkeys[c] = "het_hang_qua"; reasons[c] = "Hết hàng từ " + fmtDayShort(hhFirst[c]) + ", quá " + UNPACKED_HH_DAYS + " ngày — đang tính trễ";
+          } else if(rkeys[c] === "het_hang" && hhFirst[c]){
+            reasons[c] = "báo hết hàng " + fmtDayShort(hhFirst[c]) + ", miễn tới hết " + fmtDayShort(dateStr(new Date(new Date(hhFirst[c] + "T00:00:00").getTime() + (UNPACKED_HH_DAYS - 1) * 86400000)));
+          }
+        });
+        return { rows:rows, ticked:ticked, reasons:reasons, rkeys:rkeys };
       });
     }).then(function(d){
       var items = [];
       d.rows.forEach(function(r){
         var code = String(r.ma_van_don).toUpperCase();
         if(!r.da_tich && d.ticked[code]) return; /* vừa được tích đơn đi -> bỏ khỏi cảnh báo */
-        items.push({ code:code, group: r.da_tich ? "packed" : "unpacked", san:r.san, tao:r.tao_luc, days: lateDays(r.han),
+        /* dòng mới nhất của mã là "hết hàng" -> khu riêng, không tính trễ (anh Minh chốt 04/12/2026) */
+        items.push({ code:code, group: r.da_tich ? "packed" : (d.rkeys[code] === "het_hang" ? "hethang" : "unpacked"), san:r.san, tao:r.tao_luc, days: lateDays(r.han),
                      tichBoi:r.tich_boi, reason:d.reasons[code] || "", quet:r.quet_luc });
       });
       items.sort(function(a,b){ return b.days - a.days; }); /* trễ lâu nhất lên đầu */
@@ -1682,7 +1712,7 @@
   function lateRowsHtml(list){
     return list.map(function(o){
       var dat = o.tao ? fmtDayShort(dateStr(new Date(o.tao))) : "?";
-      var extra = o.group === "packed" ? (o.tichBoi ? " · " + escapeHtml(o.tichBoi) + " đã tích" : "") : (o.reason ? " · " + escapeHtml(o.reason) : "");
+      var extra = o.group === "hethang" ? (o.reason ? " · " + escapeHtml(o.reason) : "") : o.group === "packed" ? (o.tichBoi ? " · " + escapeHtml(o.tichBoi) + " đã tích" : "") : (o.reason ? " · " + escapeHtml(o.reason) : "");
       return '<div class="late-row"><div><div class="code" data-copy="' + escapeHtml(o.code) + '" title="Bấm để copy">' + escapeHtml(o.code) + '</div>' +
         '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san || "?") + ' · đặt ' + dat + extra + '</div></div>' +
         '<div class="days">' + lateDaysLabel(o.days) + '</div></div>';
@@ -2000,6 +2030,7 @@
     $("lists-type-seg").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v")===v); });
     $("lists-returns-view").hidden = (v !== "returns");
     $("lists-outbound-view").hidden = (v !== "outbound");
+    $("lists-unpacked-view").hidden = (v !== "unpacked");
     loadLists();
   });
 
@@ -2374,7 +2405,7 @@
   $("outbound-code").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); submitOutbound(); } });
 
   /* ================= CÁCH MỚI (tạm thời): ĐÓNG CHUNG — chốt 17/11/2026 =================
-     Muốn bỏ sau này: xóa cả khối này, khối HTML "copack-mgr", hàm staffChipTap + đoạn "CÁCH MỚI" trong renderStaffChips, dòng co_staff trong submitOutbound,
+     Muốn bỏ sau này: xóa cả khối này, hàm staffChipTap + đoạn "CÁCH MỚI" trong renderStaffChips, dòng co_staff trong submitOutbound,
      chip "+ tên" ở renderOutboundToday và lời gọi copackRefreshUI() trong setStaffName. Cách cũ không bị đụng:
      đơn chung vẫn có staff = người đứng quét nên cách cũ đếm y như trước.
      staff = người đứng quét; co_staff = người đóng cùng (có thể là quản lý); null = đóng riêng. */
@@ -2435,15 +2466,8 @@
   }
   setInterval(function(){ var o = copackLoad(); if(o && o.date !== todayStr()) copackExpire(o); }, 30000);
 
-  /* --- phần dành cho quản lý: kiểm tra đóng chung hằng ngày --- */
-  function copackRefreshUI(){
-    copackRender();
-    var isMgr = false;
-    try { isMgr = payIsManager(state.staffName); } catch(e){ isMgr = false; }
-    $("copack-mgr").hidden = !isMgr;
-    if(!isMgr) return;
-    if(!$("cc-date").value) $("cc-date").value = todayStr();
-  }
+  /* Thẻ "Kiểm tra đóng chung theo ngày" của quản lý đã BỎ 04/12/2026 (anh Minh chốt). Đóng chung vẫn chạy như cũ. */
+  function copackRefreshUI(){ copackRender(); }
   function patchWhere(table, query, fields){
     return fetch(sbUrl(table+"?"+query), { method:"PATCH", headers: sbHeaders({ "Prefer":"return=representation" }), body: JSON.stringify(fields) })
       .then(function(res){
@@ -2451,57 +2475,6 @@
         return res.json();
       });
   }
-  // Tính kiểm tra 1 ngày từ danh sách đơn. Quy đổi tính bằng số nguyên: đơn riêng = 2 điểm, đơn chung = 1 điểm/người.
-  function ccCompute(rows){
-    var seen = {}, uniq = [];
-    rows.forEach(function(r){ if(!seen[r.code]){ seen[r.code] = 1; uniq.push(r); } });
-    var per = {}, bad = [], blank = [], nChung = 0, units = 0;
-    function P(n){ var k = String(n).trim().toLowerCase(); return per[k] || (per[k] = { name: String(n).trim(), rieng: 0, chung: 0 }); }
-    uniq.forEach(function(r){
-      var s = String(r.staff || "").trim(), c = String(r.co_staff || "").trim();
-      if(!s){ blank.push(r.code); return; }
-      if(c){
-        nChung++;
-        if(s.toLowerCase() === c.toLowerCase()){ bad.push(r.code); P(s).chung++; units += 1; return; }
-        P(s).chung++; P(c).chung++; units += 2;
-      } else { P(s).rieng++; units += 2; }
-    });
-    var people = Object.keys(per).map(function(k){ return per[k]; });
-    var pay = 0;
-    people.forEach(function(p){ p.units = 2*p.rieng + p.chung; p.money = 300*p.rieng + 150*p.chung; if(!payIsManager(p.name)) pay += p.money; });
-    return { n: uniq.length, nChung: nChung, people: people, bad: bad, blank: blank, units: units, pay: pay, ok1: bad.length === 0,
-             ok2: units === 2*uniq.length, ok3: pay <= 300*uniq.length };
-  }
-  function ccRender(date, r){
-    var mark = function(ok){ return ok ? "✅" : "⚠️"; };
-    var rowsHtml = r.people.map(function(p){
-      return '<tr><td>'+escapeHtml(p.name)+(payIsManager(p.name) ? ' <span class="count-chip">quản lý</span>' : '')+'</td><td class="tabular">'+p.rieng+'</td><td class="tabular">'+p.chung+'</td><td class="tabular">'+(p.units/2)+'</td><td class="tabular">'+(payIsManager(p.name) ? "—" : payMoney(p.money))+'</td></tr>';
-    }).join("");
-    return '<p class="hint" style="margin:0 0 6px;"><b>'+date+'</b> — '+r.n+' đơn đi</p>' +
-      '<div class="twrap"><table><thead><tr><th>Người</th><th>Riêng</th><th>Chung</th><th>Quy đổi</th><th>Tiền đơn</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>' +
-      '<ul style="margin:8px 0 0;padding-left:18px;">' +
-      '<li>'+mark(r.ok1)+' Mỗi đơn chung có đúng 2 người khác nhau'+(r.ok1 ? '' : ' — lỗi: '+escapeHtml(r.bad.slice(0,5).join(", ")))+'</li>' +
-      '<li>'+mark(r.ok2)+' Tổng đơn quy đổi của mọi người = số đơn đi duy nhất ('+(r.units/2)+' / '+r.n+')'+(r.blank.length ? ' — '+r.blank.length+' đơn không có tên người quét' : '')+'</li>' +
-      '<li>'+mark(r.ok3)+' Tổng tiền đơn trả '+payMoney(r.pay)+' ≤ '+payMoney(300*r.n)+' (300đ × số đơn đi)</li>' +
-      '<li>ℹ️ Số đơn chung trong ngày: <b>'+r.nChung+'</b></li></ul>';
-  }
-  function ccFetch(date){ return sbGetAll(T_OUTBOUND+"?scan_date=eq."+date+"&select=code,staff,co_staff&order=id.asc").then(ccCompute); }
-  $("cc-run").addEventListener("click", function(){
-    var d = $("cc-date").value; if(!d) return;
-    $("cc-result").textContent = "Đang kiểm tra…";
-    ccFetch(d).then(function(r){ $("cc-result").innerHTML = ccRender(d, r); })
-      .catch(function(e){ $("cc-result").textContent = "Lỗi: "+(e.message || e); });
-  });
-  $("cc-run7").addEventListener("click", function(){
-    $("cc-result").textContent = "Đang kiểm tra 7 ngày…";
-    var days = []; for(var i = 0; i < 7; i++){ var d = new Date(); d.setDate(d.getDate() - i); days.push(dateStr(d)); }
-    Promise.all(days.map(function(d){ return ccFetch(d).then(function(r){ return [d, r]; }); })).then(function(list){
-      $("cc-result").innerHTML = '<div class="twrap"><table><thead><tr><th>Ngày</th><th>Đơn đi</th><th>Đơn chung</th><th>2 người khác nhau</th><th>Quy đổi = đơn đi</th><th>Tiền ≤ 300×đơn</th></tr></thead><tbody>' +
-        list.map(function(x){ var r = x[1], m = function(ok){ return ok ? "✅" : "⚠️"; };
-          return '<tr><td>'+x[0]+'</td><td class="tabular">'+r.n+'</td><td class="tabular">'+r.nChung+'</td><td>'+m(r.ok1)+'</td><td>'+m(r.ok2)+'</td><td>'+m(r.ok3)+'</td></tr>'; }).join("") +
-        '</tbody></table></div>';
-    }).catch(function(e){ $("cc-result").textContent = "Lỗi: "+(e.message || e); });
-  });
   setTimeout(copackRefreshUI, 0); // sau khi cả script đã nạp xong (PAY_MANAGERS... còn khai báo phía dưới)
   /* ================= HẾT KHỐI CÁCH MỚI: ĐÓNG CHUNG ================= */
 
@@ -2564,7 +2537,16 @@
       return;
     }
     var staff = state.staffName;
-    insertRow(T_UNPACKED, { code: code, platform: platform, reason: reason, note: note || null, staff: staff, scan_date: todayStr() }).then(function(){
+    var check = reason === "het_hang"
+      ? sbGet(T_UNPACKED+"?code=eq."+encodeURIComponent(code)+"&note=like."+encodeURIComponent("[Quản lý*")+"&select=id&limit=1").catch(function(){ return []; })
+      : Promise.resolve([]);
+    check.then(function(locked){
+      if(locked && locked.length){
+        showToast("unpacked-toast","err","Đơn "+code+" quản lý đã kiểm: kho CÒN hàng — không ghi Hết hàng được. Tìm hàng và đóng đơn.");
+        codeInput.select();
+        return;
+      }
+      return insertRow(T_UNPACKED, { code: code, platform: platform, reason: reason, note: note || null, staff: staff, scan_date: todayStr() }).then(function(){
       showToast("unpacked-toast","ok","Đã ghi đơn "+code+" chưa đóng được.");
       codeInput.value = "";
       state.unpackedPlatform = null;
@@ -2574,6 +2556,7 @@
     }, function(err){
       showToast("unpacked-toast","err","Có lỗi khi lưu, thử lại.");
       console.error(err);
+    });
     });
   }
   function syncUnpackedNoteRequired(){
@@ -3387,6 +3370,15 @@
     return high ? PN_FUND_HARD : PN_FUND_HARD_LOW;
   }
   var PN_FUND_16H = 500000;        // quỹ thưởng đơn trước 16h / tháng, chia đều như quỹ cứng
+  /* Chốt 04/12/2026 (anh Minh): ngưỡng thưởng 16h hạ từ dưới 10% xuống DƯỚI 5%, áp dụng từ tháng 12/2026.
+     Tử số từ tối 04/12 là ĐIỂM TRỄ do job 20:00 ghi (tools/sync_cutoff_daily.py): đơn trễ ngày đầu = 1 điểm,
+     mỗi tối sau đó vẫn chưa đi +10 điểm (cộng dồn); đơn hoả tốc và đơn bạn kho ghi "Hết hàng" không tính. */
+  var PN_16H_PCT_NEW = 5, PN_16H_PCT_OLD = 10, PN_16H_PCT_NEW_FROM = "2026-12";
+  /* Chủ nhật mặc định là NGÀY NGHỈ của thưởng 16h từ 04/12/2026 (anh Minh chốt) — bỏ khỏi tử và mẫu như ngày
+     đặc biệt; job 20:00 không ghi gì tối Chủ nhật và dời hạn đơn sang thứ 2. Ngày lễ: đánh dấu "ngày đặc biệt". */
+  var PN_SUNDAY_OFF_FROM = "2026-12-04";
+  function pnSundayOff(ds){ return ds >= PN_SUNDAY_OFF_FROM && new Date(ds + "T00:00:00").getDay() === 0; }
+  function pn16Pct(ym){ return String(ym || "") >= PN_16H_PCT_NEW_FROM ? PN_16H_PCT_NEW : PN_16H_PCT_OLD; }
   var PN_16H_START = "2026-12";    // thưởng 16h bắt đầu TÍNH TIỀN từ tháng này; tháng trước đó chỉ xem số thử (anh Minh chốt 25/11/2026)
   var PN_QUALITY_BONUS = 500000;   // thưởng lỗi đơn mức cao nhất mỗi người (dưới 0,5%); 0,5–1% = một nửa; trên 1% = 0
   var PN_LOYALTY_BONUS = 1000000;  // thưởng gắn bó: 1.000.000đ mỗi 6 THÁNG LÀM LIÊN TỤC — sổ tự tính được từ
@@ -3458,12 +3450,12 @@
     for(d = 1; d <= D; d++){ if(nd[d] > 0) fundUsed += payNewFund(o.high, nd[d]) / D; }
     // ---- thưởng đơn trước 16h: tính CHUNG CẢ KHO, CẢ THÁNG (chủ shop chốt 25/11/2026, thay cho cách cũ 17/11
     //      "tử/mẫu mỗi ngày chia cho các bạn có quét hôm đó"). Tỷ lệ = tổng đơn trễ / tổng đơn đến hạn của mọi ngày
-    //      thường có số liệu; dưới 10% thì MỌI bạn nhận phần quỹ của mình, từ 10% thì không ai nhận.
+    //      thường có số liệu; dưới ngưỡng (10%, từ tháng 12/2026 là 5%) thì MỌI bạn nhận phần quỹ của mình, từ ngưỡng trở lên thì không ai nhận.
     //      Ngày không ai làm không cần luật riêng nữa: đơn không đi thì job 20:00 đã tự đếm là trễ. ----
     var X = 0, Y = 0, nSpecial = 0, tuAll = 0, mauAll = 0, days16 = [];
     for(d = 1; d <= o.lastDay; d++){
       var ds = dateOf(d);
-      if(o.special[ds]){ nSpecial++; days16.push({ ds: ds, special: true }); continue; }   // ngày đặc biệt: bỏ khỏi tử và mẫu (vẫn tính ngày công, vẫn chia quỹ)
+      if(o.special[ds] || pnSundayOff(ds)){ nSpecial++; days16.push({ ds: ds, special: true }); continue; }   // ngày đặc biệt: bỏ khỏi tử và mẫu (vẫn tính ngày công, vẫn chia quỹ)
       Y++;
       var cd = o.cutoff[ds];
       if(!cd){ X++; days16.push({ ds: ds, missing: true }); continue; }
@@ -3471,7 +3463,8 @@
       days16.push({ ds: ds, tu: cd.tu, mau: cd.mau });
     }
     var apply16 = o.ym >= PN_16H_START;                        // trước tháng bắt đầu: chỉ xem số thử, không cộng tiền
-    var pass16 = (mauAll === 0) || (10 * tuAll < mauAll);      // dưới 10% mới trả; đúng 10% thì không; mẫu = 0 coi như đạt
+    var pct16 = pn16Pct(o.ym);
+    var pass16 = (mauAll === 0) || (100 * tuAll < pct16 * mauAll);   // dưới ngưỡng mới trả; đúng ngưỡng thì không; mẫu = 0 coi như đạt
     // Thiếu dữ liệu ngày nào thì BỎ ngày đó khỏi tử và mẫu, vẫn trả thưởng theo các ngày
     // CÓ dữ liệu (anh Minh chốt 30/11/2026, phương án b). Trước đó thiếu đúng 1 ngày là cả
     // kho mất 500k dù tỷ lệ trễ thật có đạt — PC tắt/mất mạng 1 ngày là mất oan.
@@ -3479,12 +3472,12 @@
     var h16state = (Y === 0 || X < Y) ? "du" : "cho";
     P.forEach(function(p){
       var pass = pass16;
-      p.h16 = { state: h16state, X: X, Y: Y, tu: tuAll, mau: mauAll, rate: mauAll ? tuAll / mauAll : null, pass: pass, apply: apply16 };
+      p.h16 = { state: h16state, X: X, Y: Y, tu: tuAll, mau: mauAll, rate: mauAll ? tuAll / mauAll : null, pass: pass, apply: apply16, pct: pct16 };
       p.bonus16 = (apply16 && h16state === "du" && !o.isCurrentMonth && pass) ? p.fund16 : 0;
       p.total = Math.round(p.cung + p.tienDon + p.congHoan + p.quality.amount + p.bonus16 + p.loyalty);   // làm tròn đồng 1 lần ở cuối
     });
     return { people: P, nd: nd, X: X, Y: Y, nSpecial: nSpecial, h16state: h16state, fund: Math.round(fundUsed), high: !!o.high,
-             days16: days16, tu16: tuAll, mau16: mauAll, pass16: pass16, apply16: apply16 };
+             days16: days16, tu16: tuAll, mau16: mauAll, pass16: pass16, apply16: apply16, pct16: pct16 };
   }
   /* PAYNEW-CORE-END */
 
@@ -3695,7 +3688,7 @@
       '<div class="kpi"><span class="lbl">Thưởng đơn trước 16h</span><span class="val tabular '+(h16 === "du" ? (nPass === list.length ? "good" : "warn") : "warn")+'">' +
         (!out.apply16 ? "xem thử" : h16 === "cho" ? "chờ dữ liệu" : (S.isCurrentMonth ? "chốt cuối tháng" : (out.pass16 ? "cả kho đạt" : "cả kho không đạt"))) + '</span>' +
         '<span class="foot">' + (S.tablesMissing ? "chưa tạo bảng 16h/ngày đặc biệt (chạy file SQL mục 3-4)" :
-          (out.apply16 ? "" : "chưa áp dụng, tính tiền từ tháng 12/2026 · ") + "tính chung cả kho cả tháng, trễ dưới 10% mới thưởng" + (out.nSpecial ? " · "+out.nSpecial+" ngày đặc biệt bỏ ra" : "") + (out.X ? " · bỏ qua "+out.X+"/"+out.Y+" ngày thiếu dữ liệu" : "")) + '</span></div>' +
+          (out.apply16 ? "" : "chưa áp dụng, tính tiền từ tháng 12/2026 · ") + "tính chung cả kho cả tháng, điểm trễ dưới "+out.pct16+"% mới thưởng" + (out.nSpecial ? " · "+out.nSpecial+" ngày đặc biệt bỏ ra" : "") + (out.X ? " · bỏ qua "+out.X+"/"+out.Y+" ngày thiếu dữ liệu" : "")) + '</span></div>' +
       (S.untraced ? '<div class="kpi"><span class="lbl">Lỗi chưa tra được người</span><span class="val tabular warn">'+S.untraced+'</span><span class="foot">không trừ thưởng của ai</span></div>' : '');
 
     $("paynew-people").innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">' + list.map(function(p){
@@ -3703,11 +3696,11 @@
         return '<div class="pay-row"><span class="pay-label">'+label+(hint ? '<span class="sub" style="display:block;margin:0;">'+hint+'</span>' : '')+'</span><span class="pay-value tabular">'+value+'</span></div>';
       };
       var h = p.h16, h16Val, h16Hint;
-      if(!h.apply){ h16Val = "chưa áp dụng"; h16Hint = "xem thử: trễ " + payNewPct(h.rate) + " (" + h.tu + "/" + h.mau + " đơn) · tính tiền từ tháng 12"; }
+      if(!h.apply){ h16Val = "chưa áp dụng"; h16Hint = "xem thử: trễ " + payNewPct(h.rate) + " (" + h.tu + " điểm trễ/" + h.mau + " đơn) · tính tiền từ tháng 12"; }
       else if(h.state === "cho"){ h16Val = "chưa tính"; h16Hint = "chờ dữ liệu"; }
       else if(h.state === "thieu"){ h16Val = "chưa tính"; h16Hint = "thiếu "+h.X+"/"+h.Y+" ngày dữ liệu"; }
       else if(S.isCurrentMonth){ h16Val = "chốt cuối tháng"; h16Hint = "trễ tạm tính " + payNewPct(h.rate); }
-      else { h16Val = payMoney(p.bonus16); h16Hint = "trễ " + payNewPct(h.rate) + (h.pass ? " — dưới 10%" : " — từ 10% trở lên") + (h.X ? " · bỏ qua "+h.X+"/"+h.Y+" ngày thiếu dữ liệu" : ""); }
+      else { h16Val = payMoney(p.bonus16); h16Hint = "trễ " + payNewPct(h.rate) + (h.pass ? " — dưới "+h.pct+"%" : " — từ "+h.pct+"% trở lên") + (h.X ? " · bỏ qua "+h.X+"/"+h.Y+" ngày thiếu dữ liệu" : ""); }
       var whole = p.startDay === 1 && p.endDay === S.D;
       var kyNote = p.fromDir === false ? ' · <b>chưa khai nhân sự</b>, đang đoán theo ngày quét đầu tiên'
                  : (p.joinDay ? ' · vào làm '+p.joinDay+'/'+pad2(S.mon)+(p.joinDay > 1 ? ', lương cứng từ hôm sau' : ', tính đủ tháng') : '')
@@ -3791,7 +3784,7 @@
      trước đến 16:00 ngày D; trễ = hãng vận chuyển chưa lấy lúc 20:00. */
   var CUT_KEEP_DAYS = 40;
   /* Chốt 25/11/2026 (thay cho thẻ từng bạn + 2 nút "hôm qua / 30 ngày" dài lê thê): tỷ lệ tính CHUNG CẢ KHO cả tháng,
-     mỗi ngày 1 ô nhỏ ghi % trễ của ngày đó (từ 10% tô đỏ), bấm vào ô mới hiện đơn trễ của riêng ngày đó. */
+     mỗi ngày 1 ô nhỏ ghi % trễ của ngày đó (từ ngưỡng thưởng trở lên tô đỏ), bấm vào ô mới hiện đơn trễ của riêng ngày đó. */
   var cutSel = "";            // ngày đang mở chi tiết (yyyy-mm-dd), "" = đóng
   var cutDays = [];
   function cutPct(tu, mau){
@@ -3816,20 +3809,20 @@
     } else {
       var cls = out.pass16 ? "good" : "crit";
       $("cut-sum").innerHTML = '<span><b>' + mon + ', cả kho:</b> <span class="rate ' + cls + '">' + cutPct(out.tu16, out.mau16) + ' trễ</span> ' +
-        '<span class="cnt">(' + out.tu16 + '/' + out.mau16 + ' đơn)</span></span>' +
+        '<span class="cnt">(' + out.tu16 + ' điểm trễ / ' + out.mau16 + ' đơn)</span></span>' +
         '<span class="tag ' + (out.apply16 ? cls : "") + '">' + (out.apply16 ? (out.pass16 ? "Đang đạt" : "Đang không đạt") + ' thưởng ' + payMoney(PN_FUND_16H)
           : "Số xem thử · tính thưởng từ tháng 12") + '</span>';
     }
     $("cut-note").textContent = Y === 0 ? "Tháng này chưa có ngày nào để tính."
-      : "Dưới 10% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng vận chuyển chưa lấy lúc 20:00. Đã có số liệu " + have + "/" + Y + " ngày" +
+      : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
         (out.nSpecial ? ", " + out.nSpecial + " ngày đặc biệt không tính" : "") + ". Bấm vào một ngày để xem đơn trễ.";
     renderCutoffGrid();
     if(cutSel) loadCutoffDetail();
   }
   function renderCutoffGrid(){
     $("cut-grid").innerHTML = cutDays.map(function(x){
-      var off = x.special || x.missing, bad = !off && x.mau > 0 && 10 * x.tu >= x.mau;
-      var title = x.special ? "Ngày đặc biệt, không tính" : (x.missing ? "Chưa có số liệu" : x.tu + " đơn trễ / " + x.mau + " đơn đến hạn");
+      var off = x.special || x.missing, bad = !off && x.mau > 0 && 100 * x.tu >= pn16Pct(x.ds.slice(0, 7)) * x.mau;
+      var title = x.special ? (pnSundayOff(x.ds) ? "Chủ nhật, không tính" : "Ngày đặc biệt, không tính") : (x.missing ? "Chưa có số liệu" : x.tu + " điểm trễ / " + x.mau + " đơn đến hạn");
       return '<button type="button" class="cut-day' + (off ? " off" : "") + (bad ? " bad" : "") + (x.ds === cutSel ? " sel" : "") + '" data-day="' + x.ds + '" title="' + title + '">' +
         '<span class="d">' + (+x.ds.slice(8)) + '</span><span class="p">' + (x.special ? "—" : (x.missing ? "?" : cutPct(x.tu, x.mau))) + '</span></button>';
     }).join("");
@@ -3840,7 +3833,7 @@
     if(!x){ det.hidden = true; return; }
     var head = '<p class="hint" style="margin:0 0 6px;"><b>' + fmtDayShort(ds) + ':</b> ' +
       (x.special ? "ngày đặc biệt, không tính vào tỷ lệ" : (x.missing ? "chưa có số liệu (job 20:00 chưa ghi ngày này)" :
-        x.tu + " đơn trễ / " + x.mau + " đơn đến hạn (" + cutPct(x.tu, x.mau) + ")")) + '</p>';
+        x.tu + " điểm trễ / " + x.mau + " đơn đến hạn (" + cutPct(x.tu, x.mau) + ")")) + '</p>';
     det.hidden = false;
     if(x.special || x.missing || !x.tu){ det.innerHTML = head; return; }
     det.innerHTML = head + '<p class="hint">Đang tải…</p>';
@@ -4133,6 +4126,7 @@
     $("lists-type-seg").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v")==="returns"); });
     $("lists-returns-view").hidden = false;
     $("lists-outbound-view").hidden = true;
+    $("lists-unpacked-view").hidden = true;
     listsMatchFilter = "unmatched"; // lọc nội bộ, không còn ô chọn "Khớp sàn" trên giao diện
     setTab("lists");
   }
@@ -4149,8 +4143,115 @@
   wireRangeMonthToggle("outlist-range", "outlist-month", loadListsOutbound);
 
   function loadLists(){
-    if(state.listsType === "outbound") loadListsOutbound(); else loadListsReturns();
+    if(state.listsType === "outbound") loadListsOutbound();
+    else if(state.listsType === "unpacked") loadListsUnpacked();
+    else loadListsReturns();
   }
+
+  /* ---- Danh sách "Đã in nhưng chưa đóng được" (thêm 04/12/2026, anh Minh chốt) ----
+     Lý do: có bạn lười tìm hàng, tích luôn "Hết hàng" dù kho còn -> đơn được coi là không phải lỗi kho.
+     Quản lý xem lại ở đây, sửa lý do hoặc xoá. Sửa áp cho MỌI dòng cùng mã (bạn kho hay quét 1 mã 2 lần);
+     job 20:00 (tools/sync_cutoff_daily.py) coi là hết hàng khi dòng MỚI NHẤT của mã đó là het_hang. */
+  var unplistCache = { rows: [], sent: {} }, unplistEditId = null;
+  function loadListsUnpacked(){
+    var body = $("unplist-body");
+    body.innerHTML = '<tr class="empty-row"><td colspan="8">Đang tải…</td></tr>';
+    unplistEditId = null;
+    var range = rangeFromSelect($("unplist-range").value, $("unplist-month").value);
+    sbGetAll(T_UNPACKED+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&order=created_at.desc,id.desc").then(function(rows){
+      unplistCache.rows = rows; unplistCache.sent = {};
+      var codes = [], seen = {};
+      rows.forEach(function(r){ var c = String(r.code).toUpperCase(); if(!seen[c]){ seen[c] = 1; codes.push(c); } });
+      var jobs = [];
+      for(var i = 0; i < codes.length; i += 60){
+        jobs.push(sbGet(T_OUTBOUND+"?code="+encodeURIComponent(lateInList(codes.slice(i, i+60)))+"&select=code,staff,scan_date"));
+      }
+      return Promise.all(jobs).then(function(res){
+        res.forEach(function(list){ (list || []).forEach(function(o){ unplistCache.sent[String(o.code).toUpperCase()] = o; }); });
+        renderListsUnpacked();
+      });
+    }).catch(function(err){
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">Không tải được dữ liệu.</td></tr>';
+      console.error(err);
+    });
+  }
+  function unplistReasonOptions(cur){
+    return ["het_hang","khac"].map(function(k){ return '<option value="'+k+'"'+(cur===k?" selected":"")+'>'+UNPACKED_REASON_LABELS[k]+'</option>'; }).join("");
+  }
+  function renderListsUnpacked(){
+    var body = $("unplist-body"), isMgr = payIsManager(state.staffName);
+    var q = ($("unplist-search").value || "").trim().toLowerCase();
+    var pendingOnly = $("unplist-pending-only").checked;
+    var rows = unplistCache.rows.filter(function(e){
+      if(q && String(e.code).toLowerCase().indexOf(q) === -1) return false;
+      if(pendingOnly && unplistCache.sent[String(e.code).toUpperCase()]) return false;
+      return true;
+    });
+    if(!rows.length){
+      body.innerHTML = '<tr class="empty-row"><td colspan="8">'+(unplistCache.rows.length ? "Không có đơn nào khớp bộ lọc." : "Chưa có đơn nào được ghi trong khoảng này.")+'</td></tr>';
+      return;
+    }
+    var html = "", lastDay = "";
+    rows.forEach(function(e){
+      if(e.scan_date !== lastDay){
+        lastDay = e.scan_date;
+        var n = rows.filter(function(x){ return x.scan_date === lastDay; }).length;
+        html += '<tr class="day-head"><td colspan="8" style="background:var(--surface-3);font-weight:700;">'+fmtDate(lastDay)+' · '+n+' đơn</td></tr>';
+      }
+      var sent = unplistCache.sent[String(e.code).toUpperCase()];
+      var st = sent ? '<span class="badge none">Đã đi '+fmtDayShort(sent.scan_date)+(sent.staff ? ' · '+escapeHtml(sent.staff) : '')+'</span>'
+                    : '<span class="badge pending" style="background:var(--crit-soft);color:var(--crit-ink);">Chưa đi</span>';
+      var sw = e.platform ? '<span class="sw" style="width:8px;height:8px;border-radius:50%;background:var(--'+e.platform+');display:inline-block;margin-right:6px;"></span>' : "";
+      var head = '<td class="mono">'+sw+escapeHtml(e.code)+'</td><td>'+(e.platform ? PLATFORMS[e.platform] : "—")+'</td>';
+      var tail = '<td>'+escapeHtml(e.staff || "—")+'</td><td class="tabular">'+fmtTime(e.created_at)+'</td><td>'+st+'</td>';
+      if(isMgr && String(e.id) === String(unplistEditId)){
+        html += '<tr class="edit-row" data-id="'+e.id+'">'+head +
+          '<td><select class="u-reason">'+unplistReasonOptions(e.reason === "het_hang" ? "het_hang" : "khac")+'</select></td>' +
+          '<td><input type="text" class="u-note" value="'+escapeHtml(e.note || "")+'" placeholder="vd: kho còn hàng, bạn chưa tìm kỹ" /></td>' + tail +
+          '<td class="row-actions"><button type="button" class="save">Lưu</button><button type="button" class="cancel">Huỷ</button></td></tr>';
+      } else {
+        html += '<tr data-id="'+e.id+'">'+head +
+          '<td>'+escapeHtml(UNPACKED_REASON_LABELS[e.reason] || e.reason || "—")+'</td><td>'+escapeHtml(e.note || "—")+'</td>' + tail +
+          '<td class="row-actions">'+(isMgr ? '<button type="button" class="edit">Sửa</button><button type="button" class="del">Xoá</button>' : '')+'</td></tr>';
+      }
+    });
+    body.innerHTML = html;
+  }
+  $("unplist-body").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button"); if(!btn) return;
+    var tr = btn.closest("tr[data-id]"); if(!tr) return;
+    if(!payIsManager(state.staffName)){ alert("Chỉ quản lý mới sửa/xoá được ở danh sách này."); return; }
+    var id = tr.getAttribute("data-id");
+    var row = unplistCache.rows.filter(function(r){ return String(r.id) === String(id); })[0];
+    if(!row) return;
+    if(btn.classList.contains("edit")){ unplistEditId = id; renderListsUnpacked(); return; }
+    if(btn.classList.contains("cancel")){ unplistEditId = null; renderListsUnpacked(); return; }
+    if(btn.classList.contains("del")){
+      if(!confirm('Xoá dòng ghi "'+(UNPACKED_REASON_LABELS[row.reason] || row.reason)+'" của đơn '+row.code+'?\n\nXoá xong đơn này sẽ bị tính trễ như thường nếu chưa đi. Không hoàn tác được.\n\nLưu ý: XOÁ không khoá đơn — bạn kho vẫn quét lại "Hết hàng" được. Nếu kho còn hàng, dùng nút SỬA (đổi sang "Khác") để khoá luôn.')) return;
+      btn.disabled = true; btn.textContent = "Đang xoá…";
+      deleteById(T_UNPACKED, id).then(function(){ loadListsUnpacked(); loadLateOrders(); })
+        .catch(function(err){ console.error(err); btn.disabled = false; btn.textContent = "Xoá"; alert("Xoá thất bại, thử lại."); });
+      return;
+    }
+    if(btn.classList.contains("save")){
+      var reason = tr.querySelector(".u-reason").value, note = tr.querySelector(".u-note").value.trim();
+      /* Quản lý bỏ "Hết hàng" -> gắn dấu khoá vào ghi chú: bạn kho quét lại "Hết hàng" sẽ bị chặn, job 20:00 cũng không miễn nữa */
+      if(row.reason === "het_hang" && reason !== "het_hang"){
+        note = note.replace(/^\[Quản lý[^\]]*\]\s*/, "");
+        if(note.length < UNPACKED_OTHER_MIN) note = "kho còn hàng" + (note ? " — " + note : "");
+        note = UNPACKED_LOCK + " " + note;
+      }
+      if(reason === "khac" && note.length < UNPACKED_OTHER_MIN){ alert('Chọn "Khác" thì phải ghi lý do chi tiết, tối thiểu '+UNPACKED_OTHER_MIN+' ký tự (vd: "kho còn hàng, bạn chưa tìm kỹ").'); return; }
+      btn.disabled = true; btn.textContent = "Đang lưu…";
+      patchWhere(T_UNPACKED, "code=eq."+encodeURIComponent(row.code), { reason: reason, note: note || null }).then(function(){
+        unplistEditId = null; loadListsUnpacked(); loadLateOrders();
+      }).catch(function(err){ console.error(err); btn.disabled = false; btn.textContent = "Lưu"; alert("Lưu thất bại, thử lại."); });
+    }
+  });
+  $("unplist-refresh").addEventListener("click", loadListsUnpacked);
+  $("unplist-search").addEventListener("input", renderListsUnpacked);
+  $("unplist-pending-only").addEventListener("change", renderListsUnpacked);
+  wireRangeMonthToggle("unplist-range", "unplist-month", loadListsUnpacked);
 
   // Tải thư viện xuất Excel (SheetJS) chỉ khi thật sự bấm Xuất Excel — tránh nặng trang cho mọi lần mở web.
   var xlsxLoadPromise = null;
