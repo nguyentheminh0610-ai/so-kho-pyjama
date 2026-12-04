@@ -200,6 +200,10 @@
   .retalert-item .code{ font-weight:700; font-family:ui-monospace,Menlo,monospace; }
   .retalert-item .days{ color:#c62a2f; font-weight:600; }
   .retalert-item .meta{ color:var(--ink-2); font-size:12px; }
+  .retalert-scroll{ max-height:150px; overflow-y:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#e5848a #fde0e0; overscroll-behavior:contain; }
+  .retalert-scroll::-webkit-scrollbar{ width:8px; }
+  .retalert-scroll::-webkit-scrollbar-track{ background:#fde0e0; border-radius:4px; }
+  .retalert-scroll::-webkit-scrollbar-thumb{ background:#e5848a; border-radius:4px; }
   .retalert-transit{ margin:6px 0 0; font-size:12px; color:var(--ink-2); }
   /* Thẻ "Đơn trước 16h": lưới ô theo ngày (25/11/2026) */
   .cut-sum{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:14px; margin:0 0 8px; }
@@ -487,9 +491,12 @@
     </div>
     <div id="retalert-body">
       <p class="retalert-hint">Sàn báo đã về kho &gt; 3 ngày nhưng chưa tích — quét vào "Tích đơn hoàn" là tự hết.</p>
-      <div id="retalert-list"></div>
-      <button type="button" class="btn ghost small" id="retalert-more" style="width:auto;margin-top:6px;" hidden></button>
-      <div id="retalert-list-old" hidden></div>
+      <!-- khung cuộn: chỉ hiện ~4 dòng, còn lại kéo thanh cuộn (chủ shop chốt 26/11/2026 — 37 dòng đẩy ô quét xuống quá xa; khôi phục 04/12/2026 sau khi bản 30/11 làm mất) -->
+      <div class="retalert-scroll">
+        <div id="retalert-list"></div>
+        <button type="button" class="btn ghost small" id="retalert-more" style="width:auto;margin-top:6px;" hidden></button>
+        <div id="retalert-list-old" hidden></div>
+      </div>
     </div>
     <p class="retalert-transit" id="retalert-transit" hidden></p>
   </div>
@@ -923,7 +930,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 30/11/2026 d (thanh Đang trực chỉ còn nút chọn tên + nút Nhân sự)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 04/12/2026 b (Hoàn về chưa nhận: khung cuộn ~4 dòng)</span></p>
 </div>
 
 <script>
