@@ -338,6 +338,10 @@
   @media (prefers-reduced-motion: reduce){ tr.flash td{ animation:none; background:var(--warn-soft); } }
   @keyframes flash-bg{ 0%{ background:var(--warn-soft); } 100%{ background:transparent; } }
 
+  .sup-sw{ display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:7px; vertical-align:-1px; border:1px solid var(--border); }
+  .sup-inputs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:12px; }
+  .sup-alert{ padding:10px 12px; border-radius:10px; background:var(--crit-soft); color:var(--crit-ink); font-weight:600; font-size:13px; margin-bottom:12px; }
+  .sup-alert div + div{ margin-top:4px; }
   .twrap{ overflow-x:auto; border:1px solid var(--border-soft); border-radius:10px; }
   table{ width:100%; border-collapse:collapse; font-size:12.5px; min-width:520px; }
   thead th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-3);
@@ -554,6 +558,7 @@
     <button data-tab="lists">4. Danh sách <span class="n" id="lists-badge" hidden>0</span></button>
     <button data-tab="errorlog">5. Thống kê lỗi</button>
     <button data-tab="payroll">6. Lương</button>
+    <button data-tab="supplies">7. Vật tư <span class="n" id="supplies-badge" hidden>0</span></button>
   </nav>
 
   <!-- ================= 1. RETURNS ================= -->
@@ -934,9 +939,38 @@
 
   </section>
 
+  <!-- ================= 7. VẬT TƯ (anh Minh chốt 18/12/2026) ================= -->
+  <section class="panel" id="panel-supplies" hidden>
+    <div class="card">
+      <h2>Giấy gói &amp; giấy in</h2>
+      <p class="sub" id="sup-sub">Đang tải…</p>
+      <div id="sup-alert"></div>
+      <div class="twrap"><table>
+        <thead><tr><th>Loại</th><th>Dùng cho</th><th>Tồn ước tính</th><th>Còn dùng</th><th>Đang về</th></tr></thead>
+        <tbody id="sup-rows"></tbody>
+      </table></div>
+      <div class="toast" id="sup-toast"></div>
+      <p class="hint">Tồn tự trừ mỗi ngày theo số đơn trung bình 7 ngày gần nhất của từng màu. Đếm lại thấy lệch thì điền tồn mới bên dưới.</p>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <h2>Điền số lượng</h2>
+      <p class="sub">Giấy gói điền theo kg (1 kg = 1 cuộn), giấy in điền theo xấp (500 tờ). Ô nào bỏ trống thì giữ nguyên.</p>
+      <div class="seg" id="sup-seg">
+        <button type="button" data-v="kiem" class="on">Tồn hiện tại</button>
+        <button type="button" data-v="dat">Vừa đặt mua</button>
+        <button type="button" data-v="nhan">Vừa nhận hàng</button>
+      </div>
+      <div class="sup-inputs" id="sup-inputs"></div>
+      <button class="btn" id="sup-save">Lưu tồn hiện tại</button>
+    </div>
+    <details class="card" style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Lịch sử nhập (20 lần gần nhất)</summary>
+      <div id="sup-log" style="margin-top:10px;"></div>
+    </details>
+  </section>
+
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 04/12/2026 c (Thống kê lỗi: 1 mã 1 lỗi, tìm theo mã, % lỗi theo ngày tích)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 (thêm tab 7. Vật tư: giấy gói, giấy in)</span></p>
 </div>
 
 <script>
@@ -1989,7 +2023,7 @@
   $("notice-save").addEventListener("click", addNotice);
 
   /* ---------------- tab nav ---------------- */
-  var tabs = ["returns","outbound","dashboard","lists","errorlog","payroll"];
+  var tabs = ["returns","outbound","dashboard","lists","errorlog","payroll","supplies"];
   document.getElementById("tabnav").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-tab]");
     if(!btn) return;
@@ -2011,6 +2045,7 @@
     if(tab === "lists") loadLists();
     if(tab === "errorlog") loadErrorLog();
     if(tab === "payroll") loadPayroll();
+    if(tab === "supplies") loadSupplies();
   }
   function startPoll(fn){ stopPoll(); state.pollTimer = setInterval(fn, 6000); }
   function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer = null; } }
@@ -2091,6 +2126,7 @@
       loadReturnAlerts();
       if(!state.retalertPollTimer) state.retalertPollTimer = setInterval(loadReturnAlerts, 60000);
       loadLateOrders(); // CẢNH BÁO ĐƠN TRỄ
+      loadSupplies(); // số đỏ trên tab 7 khi có giấy sắp hết
       if(!state.latePollTimer) state.latePollTimer = setInterval(loadLateOrders, 30000);
     }).catch(function(err){
       state.connected = false;
@@ -4634,6 +4670,145 @@
       syncing = false;
     });
   })();
+
+  /* ================= 7. VẬT TƯ =================
+     Anh Minh chốt 18/12/2026. Giấy gói chọn màu theo SỐ SP trong đơn; 1 kg = 1 cuộn,
+     vàng 70 tờ, mỗi cỡ lớn hơn ít đi 10%. Giấy in 10x15: 1 xấp 500 tờ, mỗi đơn 1 tờ.
+     Tồn ước tính = lần đếm gần nhất + hàng nhận sau đó - (đơn TB 7 ngày x số ngày đã qua).
+     Cảnh báo khi còn <= SUP_WARN ngày (mua mất 1-2 ngày), mua cho đủ SUP_COVER ngày.
+     Số đơn theo số SP lấy từ sku-performance.json của Sổ Vận Hành (PC đẩy 2 ngày/lần). */
+  var T_SUPPLIES = "warehouse_supplies_log";
+  var SUP_PACKS_URL = "https://raw.githubusercontent.com/nguyentheminh0610-ai/so-van-hanh-pwa/main/sku-performance.json";
+  var SUP_WARN = 5, SUP_COVER = 15;
+  var SUP_TYPES = [
+    { k:"vang",    ten:"Vàng 32×45",     dung:"Đơn 1 SP",            mau:"#f2c230", to:70,  dv:"kg",  packs:["1"] },
+    { k:"xanh",    ten:"Xanh lá 38×54",  dung:"Đơn 2 SP",            mau:"#3fa34d", to:63,  dv:"kg",  packs:["2"] },
+    { k:"tim",     ten:"Tím 40×60",      dung:"Đơn 3 SP",            mau:"#8a4fc4", to:57,  dv:"kg",  packs:["3"] },
+    { k:"den",     ten:"Đen 50×65",      dung:"Đơn từ 4 SP",         mau:"#1c1c1c", to:51,  dv:"kg",  packs:["4+"] },
+    { k:"giay_in", ten:"Giấy in 10×15",  dung:"Mọi đơn, 1 tờ/đơn",   mau:"#ffffff", to:500, dv:"xấp", packs:["0","1","2","3","4+"] }
+  ];
+  var SUP_VIEC = { kiem:"Tồn hiện tại", dat:"Đặt mua", nhan:"Nhận hàng" };
+  var supMode = "kiem";
+  function supNum(n){ return (Math.round(n*10)/10).toLocaleString("vi-VN"); }
+
+  /* rows xếp theo thời gian tăng dần. left = null khi chưa ai điền tồn. */
+  function supCalc(t, rows, packs, now){
+    var ton = null, tonAt = null, dangVe = 0;
+    rows.forEach(function(r){
+      if(r.loai !== t.k) return;
+      var q = Number(r.so_luong) || 0;
+      if(r.viec === "kiem"){ ton = q; tonAt = new Date(r.at).getTime(); }
+      else if(r.viec === "dat") dangVe += q;
+      else { dangVe = Math.max(0, dangVe - q); if(ton !== null) ton += q; }
+    });
+    var perDay = null; // đơn vị kg (hoặc xấp) mỗi ngày
+    if(packs) perDay = t.packs.reduce(function(a, p){ return a + (packs.dist[p] || 0); }, 0) / packs.days / t.to;
+    var left = null, days = null, mua = 0;
+    if(ton !== null){
+      left = Math.max(0, ton - (perDay || 0) * Math.max(0, now - tonAt) / 86400000);
+      if(perDay > 0) days = left / perDay;
+    }
+    var gap = days !== null && days <= SUP_WARN;
+    if(gap) mua = Math.max(0, Math.ceil(SUP_COVER * perDay - left - dangVe));
+    return { left:left, days:days, dangVe:dangVe, gap:gap, mua:mua };
+  }
+
+  function supRender(rows, packs){
+    var now = Date.now();
+    var list = SUP_TYPES.map(function(t){ return { t:t, c:supCalc(t, rows, packs, now) }; });
+    $("sup-sub").textContent = packs
+      ? "Số đơn 7 ngày cập nhật lúc " + packs.at + " · báo khi còn " + SUP_WARN + " ngày trở xuống"
+      : "Chưa lấy được số đơn 7 ngày nên chưa tính được còn dùng bao lâu. Thử tải lại trang.";
+    $("sup-rows").innerHTML = list.map(function(x){
+      var c = x.c, t = x.t, con;
+      if(c.left === null) con = '<span class="badge none">Chưa điền tồn</span>';
+      else if(c.days === null) con = '<span class="badge none">—</span>';
+      else con = '<span class="badge ' + (c.gap ? "unmatched" : "matched") + '">' + (c.days < 1 ? "Dưới 1" : Math.floor(c.days)) + ' ngày</span>';
+      return '<tr><td><span class="sup-sw" style="background:' + t.mau + '"></span><b>' + t.ten + '</b></td><td>' + t.dung + '</td>' +
+        '<td>' + (c.left === null ? "—" : supNum(c.left) + " " + t.dv) + '</td><td>' + con + '</td>' +
+        '<td>' + (c.dangVe > 0 ? supNum(c.dangVe) + " " + t.dv + ' <button type="button" class="btn ghost small" data-sup-nhan="' + t.k + '" data-q="' + c.dangVe + '">Đã nhận</button>' : "—") + '</td></tr>';
+    }).join("");
+    var gap = list.filter(function(x){ return x.c.gap; });
+    $("sup-alert").innerHTML = gap.length ? '<div class="sup-alert">' + gap.map(function(x){
+      var c = x.c, d = c.days < 1 ? "dưới 1 ngày" : Math.floor(c.days) + " ngày";
+      return "<div>" + x.t.ten + " còn " + d + ": " +
+        (c.mua > 0 ? "mua thêm " + supNum(c.mua) + " " + x.t.dv : "đang về " + supNum(c.dangVe) + " " + x.t.dv + ", nhớ giục giao") + "</div>";
+    }).join("") + "</div>" : "";
+    var badge = $("supplies-badge");
+    badge.hidden = !gap.length; badge.textContent = gap.length;
+    $("sup-log").innerHTML = rows.length ? '<div class="twrap"><table><tbody>' + rows.slice(-20).reverse().map(function(r){
+      var t = SUP_TYPES.filter(function(x){ return x.k === r.loai; })[0];
+      return "<tr><td>" + fmtDateTime(r.at) + "</td><td>" + SUP_VIEC[r.viec] + "</td><td>" + t.ten + "</td><td>" + supNum(Number(r.so_luong)) + " " + t.dv +
+        "</td><td>" + escapeHtml(r.staff || "") + '</td><td><button type="button" class="btn ghost small" data-sup-xoa="' + r.id + '">Xoá</button></td></tr>';
+    }).join("") + "</tbody></table></div>" : '<div class="empty-state">Chưa có lần nhập nào.</div>';
+  }
+
+  var supPacks = null;
+  function supLoadPacks(){
+    if(supPacks) return Promise.resolve(supPacks);
+    return fetch(SUP_PACKS_URL, { cache:"no-cache" }).then(function(r){
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function(j){
+      var s = j && j.stock;
+      if(s && s.packs) supPacks = { days:s.days, at:s.generatedAt, dist:s.packs };
+      return supPacks;
+    }).catch(function(){ return null; });
+  }
+  function loadSupplies(){
+    return Promise.all([ sbGetAll(T_SUPPLIES + "?order=at.asc,id.asc"), supLoadPacks() ]).then(function(a){
+      supRender(a[0], a[1]);
+    }).catch(function(err){
+      console.error(err);
+      $("sup-sub").textContent = /PGRST205|42P01|does not exist|schema cache/i.test(String(err && err.message))
+        ? "Chưa tạo bảng vật tư trên Supabase — chạy file 05-vat-tu.sql trong SQL Editor rồi tải lại trang."
+        : "Không tải được dữ liệu vật tư, thử tải lại trang.";
+    });
+  }
+  function supInsert(rows, okMsg){
+    if(!state.staffName){ showToast("sup-toast","err","Chọn tên người đang trực ở góc trên trước đã."); promptPickStaff(); return Promise.resolve(false); }
+    rows.forEach(function(r){ r.staff = state.staffName; });
+    return insertRow(T_SUPPLIES, rows).then(function(){
+      showToast("sup-toast","ok",okMsg); loadSupplies(); return true;
+    }).catch(function(err){ console.error(err); showToast("sup-toast","err","Lưu thất bại, thử lại."); return false; });
+  }
+  $("sup-inputs").innerHTML = SUP_TYPES.map(function(t){
+    return '<div><label class="field-label" style="margin-top:0;" for="sup-in-' + t.k + '">' + t.ten + ' (' + t.dv + ')</label><input type="number" id="sup-in-' + t.k + '" min="0" step="0.1" inputmode="decimal" /></div>';
+  }).join("");
+  $("sup-seg").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-v]"); if(!b) return;
+    supMode = b.getAttribute("data-v");
+    $("sup-seg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    $("sup-save").textContent = { kiem:"Lưu tồn hiện tại", dat:"Lưu hàng vừa đặt", nhan:"Lưu hàng vừa nhận" }[supMode];
+  });
+  $("sup-save").addEventListener("click", function(){
+    var rows = [], bad = false;
+    SUP_TYPES.forEach(function(t){
+      var v = $("sup-in-" + t.k).value.trim(); if(v === "") return;
+      var q = Number(v);
+      if(!(q >= 0) || (q === 0 && supMode !== "kiem")){ bad = true; return; }
+      rows.push({ loai:t.k, viec:supMode, so_luong:q });
+    });
+    if(bad){ showToast("sup-toast","err","Có ô nhập chưa đúng số."); return; }
+    if(!rows.length){ showToast("sup-toast","err","Chưa điền ô nào."); return; }
+    var btn = $("sup-save"); btn.disabled = true;
+    supInsert(rows, "Đã lưu.").then(function(ok){
+      btn.disabled = false;
+      if(ok) SUP_TYPES.forEach(function(t){ $("sup-in-" + t.k).value = ""; });
+    });
+  });
+  $("panel-supplies").addEventListener("click", function(e){
+    var n = e.target.closest("[data-sup-nhan]"), x = e.target.closest("[data-sup-xoa]");
+    if(n){
+      n.disabled = true;
+      supInsert([{ loai:n.getAttribute("data-sup-nhan"), viec:"nhan", so_luong:Number(n.getAttribute("data-q")) }], "Đã cộng hàng về vào tồn.")
+        .then(function(ok){ if(!ok) n.disabled = false; });
+    }
+    if(x && confirm("Xoá lần nhập này?")){
+      deleteById(T_SUPPLIES, x.getAttribute("data-sup-xoa")).then(loadSupplies)
+        .catch(function(){ showToast("sup-toast","err","Xoá thất bại, thử lại."); });
+    }
+  });
 
   /* ---------------- init ---------------- */
   setTab("returns");
