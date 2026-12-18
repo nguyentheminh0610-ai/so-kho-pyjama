@@ -142,6 +142,7 @@
   .tabnav button:hover{ color:var(--ink); }
   .tabnav button.active{ background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
   section.panel[hidden]{ display:none; }
+  .tabnav button .n[hidden]{ display:none; } /* 18/12/2026: số 0 trên nút tab trước đây vẫn hiện */
 
   .grid{ display:grid; gap:14px; }
   .card{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; min-width:0; }
@@ -242,6 +243,17 @@
   .notice-empty{ font-size:12.5px; color:var(--ink-2); margin:8px 0 0; }
   .notice-add-form{ margin-top:10px; padding-top:10px; border-top:1px solid var(--border-soft); }
   .notice-add-form textarea{ width:100%; resize:vertical; font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--border-soft); background:var(--surface); color:var(--ink); }
+  .top-row{ display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  .top-col{ flex:1 1 440px; min-width:0; }
+  .top-col:not(:has(> :not([hidden]))){ display:none; }
+  .top-col .retalert-item{ flex-wrap:nowrap; align-items:center; }
+  .top-col .retalert-item .meta{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .top-col .retalert-item .btn{ flex:none; margin-left:auto; }
+  /* Việc cần làm gọn 1 dòng: chữ bên trái, nút bên phải (18/12/2026) */
+  #notice-list .notice-item{ display:flex; align-items:center; gap:8px; padding:6px 10px; margin-top:6px; }
+  #notice-list .notice-content{ flex:1; min-width:0; margin:0; font-size:12.5px; line-height:1.35; }
+  #notice-list .notice-actions{ flex:none; gap:6px; flex-wrap:nowrap; }
+  #notice-list .notice-actions .btn{ padding:4px 9px; font-size:11.5px; }
   .notice-item{ background:var(--surface); border:1px solid var(--border-soft); border-radius:10px; padding:10px 12px; margin-top:10px; }
   .notice-item .notice-content{ margin:0 0 8px; white-space:pre-wrap; font-size:13px; }
   .notice-actions{ display:flex; gap:8px; flex-wrap:wrap; }
@@ -473,6 +485,10 @@
 
   <p id="conn-msg"></p>
 
+  <!-- 2 CỘT ĐẦU TRANG (anh Minh chốt 18/12/2026): trái = đơn trễ + hoàn chưa nhận, phải = Việc cần làm.
+       Màn hẹp (điện thoại) tự xuống thành 1 cột như cũ. -->
+  <div class="top-row">
+  <div class="top-col">
   <!-- CẢNH BÁO ĐƠN TRỄ (25/11/2026): đơn đã có mã vận đơn mà hãng chưa lấy lúc 20:00 — hiện ở mọi tab -->
   <div class="notice-board retalert-board" id="late-board" hidden>
     <p class="late-total">⚠️ <span id="late-total-text"></span></p>
@@ -504,6 +520,8 @@
     </div>
     <p class="retalert-transit" id="retalert-transit" hidden></p>
   </div>
+  </div>
+  <div class="top-col">
 
   <div class="notice-board" id="notice-board" hidden>
     <div class="notice-board-head">
@@ -531,6 +549,8 @@
       <button type="button" class="btn small" id="notice-save" style="width:auto; margin-top:8px;">Lưu việc cần làm</button>
     </div>
     <div id="notice-list"></div>
+  </div>
+  </div>
   </div>
 
   <div class="notice-popup-overlay" id="notice-popup-overlay" hidden>
@@ -970,7 +990,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 (thêm tab 7. Vật tư: giấy gói, giấy in)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 b (đầu trang 2 cột, Việc cần làm gọn 1 dòng)</span></p>
 </div>
 
 <script>
@@ -1882,7 +1902,7 @@
   function noticeItemHtml(n){
     var actions = "";
     if(n.link_url) actions += '<a class="btn ghost small" href="'+escapeHtml(n.link_url)+'" target="_blank" rel="noopener" style="width:auto;">Mở link đơn hàng</a>';
-    if(n.pdf_path) actions += '<a class="btn ghost small" href="'+noticePdfUrl(n.pdf_path)+'" target="_blank" rel="noopener" style="width:auto;">Xem PDF</a>';
+    if(n.pdf_path) actions += '<a class="btn ghost small" href="'+noticePdfUrl(n.pdf_path)+'" target="_blank" rel="noopener" style="width:auto;">PDF</a>';
     actions += '<button type="button" class="btn small notice-done-btn" data-id="'+n.id+'" style="width:auto;">Đã xong</button>';
     return '<div class="notice-item" data-id="'+n.id+'">' +
       '<p class="notice-content">'+noticeDisplayLine(n)+'</p>' +
