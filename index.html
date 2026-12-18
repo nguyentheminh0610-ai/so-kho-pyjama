@@ -975,7 +975,7 @@
         <tbody id="sup-rows"></tbody>
       </table></div>
       <div class="toast" id="sup-toast"></div>
-      <p class="hint">Tồn tự trừ mỗi ngày theo số đơn trung bình 7 ngày gần nhất của từng màu. Đếm lại thấy lệch thì điền tồn mới bên dưới.</p>
+      <p class="hint">Tồn tự trừ theo đơn tích đi thật ở tab 2 × tỷ lệ cố định đơn 1/2/3/4 SP; giấy in trừ 1 tờ mỗi đơn. Đếm lại thấy lệch thì điền "Tồn hiện tại" bên dưới.</p>
     </div>
     <div class="card" style="margin-top:12px;">
       <h2>Điền số lượng</h2>
@@ -994,7 +994,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 d (Vật tư: chỉ còn Tồn hiện tại + Nhập thêm)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 e (Vật tư: trừ theo đơn tích đi thật × tỷ lệ cố định)</span></p>
 </div>
 
 <script>
@@ -4698,11 +4698,9 @@
   /* ================= 7. VẬT TƯ =================
      Anh Minh chốt 18/12/2026. Giấy gói chọn màu theo SỐ SP trong đơn; 1 kg = 1 cuộn,
      vàng 70 tờ, mỗi cỡ lớn hơn ít đi 10%. Giấy in 10x15: 1 xấp 500 tờ, mỗi đơn 1 tờ.
-     Tồn ước tính = lần đếm gần nhất + hàng nhận sau đó - (đơn TB 7 ngày x số ngày đã qua).
-     Cảnh báo khi còn <= SUP_WARN ngày (mua mất 1-2 ngày), mua cho đủ SUP_COVER ngày.
-     Số đơn theo số SP lấy từ sku-performance.json của Sổ Vận Hành (PC đẩy 2 ngày/lần). */
+     Tồn ước tính = lần đếm gần nhất + hàng nhập thêm - giấy dùng theo đơn tích đi (xem CÁCH TRỪ bên dưới).
+     Cảnh báo khi còn <= SUP_WARN ngày (mua mất 1-2 ngày), mua cho đủ SUP_COVER ngày. */
   var T_SUPPLIES = "warehouse_supplies_log";
-  var SUP_PACKS_URL = "https://raw.githubusercontent.com/nguyentheminh0610-ai/so-van-hanh-pwa/main/sku-performance.json";
   var SUP_WARN = 5, SUP_COVER = 15;
   var SUP_TYPES = [
     { k:"vang",    ten:"Vàng 32×45",     dung:"Đơn 1 SP",            mau:"#f2c230", to:70,  dv:"kg",  packs:["1"] },
@@ -4719,40 +4717,55 @@
   var supMode = "kiem";
   function supNum(n){ return (Math.round(n*10)/10).toLocaleString("vi-VN"); }
 
-  function supUse(t, packs){
-    if(!packs) return 0;
-    return t.packs.reduce(function(a, p){ return a + (packs.dist[p] || 0); }, 0) / packs.days / t.to;
+  /* CÁCH TRỪ (anh Minh chốt 18/12/2026): giấy dùng = số đơn TÍCH ĐI thật trong Sổ Kho × tỷ lệ
+     đơn theo số SP CỐ ĐỊNH (số trên Sổ Vận Hành ngày 18/12/2026). Giấy in = 1 tờ mỗi đơn.
+     Không phụ thuộc PC: đơn tích đi nằm trên Supabase. Tỷ lệ đổi nhiều thì sửa SUP_TYLE.
+     "Còn dùng" = tồn ÷ (đơn tích đi 7 ngày qua ÷ 7 × tỷ lệ). */
+  var SUP_TYLE = { "1":0.817, "2":0.160, "3":0.009, "4+":0.014 };
+  function supShare(t){
+    if(t.k === "giay_in") return 1;
+    return t.packs.reduce(function(a, p){ return a + (SUP_TYLE[p] || 0); }, 0);
   }
-  /* rows xếp theo thời gian tăng dần. left = null khi chưa ai điền tồn. */
-  function supCalc(t, rows, packs, now){
+  /* out = { times:[ms tăng dần] } — các lượt tích đi kể từ lần nhập tồn sớm nhất */
+  function supOrders(out, a, b){
+    var n = 0; for(var i = 0; i < out.times.length; i++){ var x = out.times[i]; if(x > a && x <= b) n++; }
+    return n;
+  }
+  function supRateOrders(out, now){        // đơn tích đi / ngày, 7 ngày qua
+    var n7 = out ? supOrders(out, now - 7 * 86400000, now) : 0;
+    return n7 > 0 ? n7 / 7 : null;
+  }
+  function supCalc(t, rows, out, now){
+    var share = supShare(t);
+    var rate = supRateOrders(out, now);
+    var unitDay = rate !== null ? rate * share / t.to : null; // kg (xấp) mỗi ngày
+    function used(a, b){ return out ? supOrders(out, a, b) * share / t.to : 0; } // kg (xấp) đã dùng trong (a, b]
     var ton = null, tonAt = null;
     rows.forEach(function(r){
       if(r.loai !== t.k) return;
-      var q = Number(r.so_luong) || 0;
-      if(r.viec === "kiem"){ ton = q; tonAt = new Date(r.at).getTime(); }
-      else if(r.viec === "nhan"){
-        var at = new Date(r.at).getTime();
-        ton = (ton === null ? 0 : Math.max(0, ton - supUse(t, packs) * Math.max(0, at - tonAt) / 86400000)) + q;
-        tonAt = at;
-      }
+      var q = Number(r.so_luong) || 0, at = new Date(r.at).getTime();
+      if(r.viec === "kiem"){ ton = q; tonAt = at; }
+      else if(r.viec === "nhan"){ ton = (ton === null ? 0 : Math.max(0, ton - used(tonAt, at))) + q; tonAt = at; }
     });
-    var perDay = packs ? supUse(t, packs) : null; // kg (hoặc xấp) mỗi ngày
     var left = null, days = null, mua = 0;
     if(ton !== null){
-      left = Math.max(0, ton - (perDay || 0) * Math.max(0, now - tonAt) / 86400000);
-      if(perDay > 0) days = left / perDay;
+      left = Math.max(0, ton - used(tonAt, now));
+      if(unitDay > 0) days = left / unitDay;
     }
     var gap = days !== null && days <= SUP_WARN;
-    if(gap) mua = Math.max(1, Math.ceil(SUP_COVER * perDay - left));
+    if(gap) mua = Math.max(1, Math.ceil(SUP_COVER * unitDay - left));
     return { left:left, days:days, gap:gap, mua:mua };
   }
 
-  function supRender(rows, packs){
+  function supRender(rows, out){
     var now = Date.now();
-    var list = SUP_TYPES.map(function(t){ return { t:t, c:supCalc(t, rows, packs, now) }; });
-    $("sup-sub").textContent = packs
-      ? "Số đơn 7 ngày cập nhật lúc " + packs.at + " · báo khi còn " + SUP_WARN + " ngày trở xuống"
-      : "Chưa lấy được số đơn 7 ngày nên chưa tính được còn dùng bao lâu. Thử tải lại trang.";
+    var list = SUP_TYPES.map(function(t){ return { t:t, c:supCalc(t, rows, out, now) }; });
+    var rate = supRateOrders(out, now);
+    $("sup-sub").textContent = (rate !== null
+      ? "Trừ theo đơn tích đi thật: 7 ngày qua trung bình " + supNum(rate) + " đơn/ngày"
+      : (out ? "7 ngày qua chưa có lượt tích đi nào nên chưa tính được còn dùng bao lâu"
+             : "Không tải được số đơn tích đi, thử tải lại trang"))
+      + " · tỷ lệ cố định: 1 SP 81,7% · 2 SP 16% · 3 SP 0,9% · 4 SP trở lên 1,4% · báo khi còn " + SUP_WARN + " ngày trở xuống";
     $("sup-rows").innerHTML = list.map(function(x){
       var c = x.c, t = x.t, con;
       if(c.left === null) con = '<span class="badge none">Chưa điền tồn</span>';
@@ -4776,21 +4789,19 @@
     }).join("") + "</tbody></table></div>" : '<div class="empty-state">Chưa có lần nhập nào.</div>';
   }
 
-  var supPacks = null;
-  function supLoadPacks(){
-    if(supPacks) return Promise.resolve(supPacks);
-    return fetch(SUP_PACKS_URL, { cache:"no-cache" }).then(function(r){
-      if(!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then(function(j){
-      var s = j && j.stock;
-      if(s && s.packs) supPacks = { days:s.days, at:s.generatedAt, dist:s.packs };
-      return supPacks;
-    }).catch(function(){ return null; });
+  /* Lượt tích đi kể từ lần nhập tồn sớm nhất (tối đa 60 ngày) — đủ để trừ và để tính tốc độ 7 ngày */
+  function supLoadOut(rows){
+    var now = Date.now(), from = now - 7 * 86400000;
+    rows.forEach(function(r){ var at = new Date(r.at).getTime(); if(at < from) from = at; });
+    from = Math.max(from, now - 60 * 86400000);
+    return sbGetAll(T_OUTBOUND + "?scanned_at=gt." + encodeURIComponent(new Date(from).toISOString()) + "&select=scanned_at&order=id.asc")
+      .then(function(list){
+        return { from:from, times: list.map(function(x){ return new Date(x.scanned_at).getTime(); }).sort(function(a, b){ return a - b; }) };
+      }).catch(function(){ return null; });
   }
   function loadSupplies(){
-    return Promise.all([ sbGetAll(T_SUPPLIES + "?order=at.asc,id.asc"), supLoadPacks() ]).then(function(a){
-      supRender(a[0], a[1]);
+    return sbGetAll(T_SUPPLIES + "?order=at.asc,id.asc").then(function(rows){
+      return supLoadOut(rows).then(function(out){ supRender(rows, out); });
     }).catch(function(err){
       console.error(err);
       $("sup-sub").textContent = /PGRST205|42P01|does not exist|schema cache/i.test(String(err && err.message))
