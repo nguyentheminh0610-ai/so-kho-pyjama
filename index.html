@@ -971,7 +971,7 @@
       <p class="sub" id="sup-sub">Đang tải…</p>
       <div id="sup-alert"></div>
       <div class="twrap"><table>
-        <thead><tr><th>Loại</th><th>Dùng cho</th><th>Tồn ước tính</th><th>Còn dùng</th><th>Đang về</th></tr></thead>
+        <thead><tr><th>Loại</th><th>Dùng cho</th><th>Tồn ước tính</th><th>Còn dùng</th></tr></thead>
         <tbody id="sup-rows"></tbody>
       </table></div>
       <div class="toast" id="sup-toast"></div>
@@ -979,11 +979,10 @@
     </div>
     <div class="card" style="margin-top:12px;">
       <h2>Điền số lượng</h2>
-      <p class="sub">Giấy gói điền theo kg (1 kg = 1 cuộn), giấy in điền theo xấp (500 tờ). Ô nào bỏ trống thì giữ nguyên.</p>
+      <p class="sub">Giấy gói điền theo kg (1 kg = 1 cuộn), giấy in điền theo xấp (500 tờ). Ô nào bỏ trống thì giữ nguyên.<br><b>Tồn hiện tại</b>: số đếm thật, thay cho số ước tính. <b>Nhập thêm</b>: hàng mua về, cộng vào tồn.</p>
       <div class="seg" id="sup-seg">
         <button type="button" data-v="kiem" class="on">Tồn hiện tại</button>
-        <button type="button" data-v="dat">Vừa đặt mua</button>
-        <button type="button" data-v="nhan">Vừa nhận hàng</button>
+        <button type="button" data-v="nhan">Nhập thêm</button>
       </div>
       <div class="sup-inputs" id="sup-inputs"></div>
       <button class="btn" id="sup-save">Lưu tồn hiện tại</button>
@@ -995,7 +994,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 c (đơn trễ | hoàn chưa nhận trên, Việc cần làm dưới dài hết)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 d (Vật tư: chỉ còn Tồn hiện tại + Nhập thêm)</span></p>
 </div>
 
 <script>
@@ -4712,30 +4711,40 @@
     { k:"den",     ten:"Đen 50×65",      dung:"Đơn từ 4 SP",         mau:"#1c1c1c", to:51,  dv:"kg",  packs:["4+"] },
     { k:"giay_in", ten:"Giấy in 10×15",  dung:"Mọi đơn, 1 tờ/đơn",   mau:"#ffffff", to:500, dv:"xấp", packs:["0","1","2","3","4+"] }
   ];
-  var SUP_VIEC = { kiem:"Tồn hiện tại", dat:"Đặt mua", nhan:"Nhận hàng" };
+  /* 2 kiểu nhập (anh Minh chốt 18/12/2026, thay cách cũ có "Vừa đặt mua" + cột "Đang về"):
+     - kiem = Tồn hiện tại: đếm thật, ghi đè tồn ước tính.
+     - nhan = Nhập thêm: hàng mua về, cộng vào tồn. Đặt mua xong là anh nhập luôn ở đây.
+     Dòng 'dat' cũ trong bảng (nếu còn) bị bỏ qua. */
+  var SUP_VIEC = { kiem:"Tồn hiện tại", dat:"Đặt mua (cũ)", nhan:"Nhập thêm" };
   var supMode = "kiem";
   function supNum(n){ return (Math.round(n*10)/10).toLocaleString("vi-VN"); }
 
+  function supUse(t, packs){
+    if(!packs) return 0;
+    return t.packs.reduce(function(a, p){ return a + (packs.dist[p] || 0); }, 0) / packs.days / t.to;
+  }
   /* rows xếp theo thời gian tăng dần. left = null khi chưa ai điền tồn. */
   function supCalc(t, rows, packs, now){
-    var ton = null, tonAt = null, dangVe = 0;
+    var ton = null, tonAt = null;
     rows.forEach(function(r){
       if(r.loai !== t.k) return;
       var q = Number(r.so_luong) || 0;
       if(r.viec === "kiem"){ ton = q; tonAt = new Date(r.at).getTime(); }
-      else if(r.viec === "dat") dangVe += q;
-      else { dangVe = Math.max(0, dangVe - q); if(ton !== null) ton += q; }
+      else if(r.viec === "nhan"){
+        var at = new Date(r.at).getTime();
+        ton = (ton === null ? 0 : Math.max(0, ton - supUse(t, packs) * Math.max(0, at - tonAt) / 86400000)) + q;
+        tonAt = at;
+      }
     });
-    var perDay = null; // đơn vị kg (hoặc xấp) mỗi ngày
-    if(packs) perDay = t.packs.reduce(function(a, p){ return a + (packs.dist[p] || 0); }, 0) / packs.days / t.to;
+    var perDay = packs ? supUse(t, packs) : null; // kg (hoặc xấp) mỗi ngày
     var left = null, days = null, mua = 0;
     if(ton !== null){
       left = Math.max(0, ton - (perDay || 0) * Math.max(0, now - tonAt) / 86400000);
       if(perDay > 0) days = left / perDay;
     }
     var gap = days !== null && days <= SUP_WARN;
-    if(gap) mua = Math.max(0, Math.ceil(SUP_COVER * perDay - left - dangVe));
-    return { left:left, days:days, dangVe:dangVe, gap:gap, mua:mua };
+    if(gap) mua = Math.max(1, Math.ceil(SUP_COVER * perDay - left));
+    return { left:left, days:days, gap:gap, mua:mua };
   }
 
   function supRender(rows, packs){
@@ -4750,14 +4759,13 @@
       else if(c.days === null) con = '<span class="badge none">—</span>';
       else con = '<span class="badge ' + (c.gap ? "unmatched" : "matched") + '">' + (c.days < 1 ? "Dưới 1" : Math.floor(c.days)) + ' ngày</span>';
       return '<tr><td><span class="sup-sw" style="background:' + t.mau + '"></span><b>' + t.ten + '</b></td><td>' + t.dung + '</td>' +
-        '<td>' + (c.left === null ? "—" : supNum(c.left) + " " + t.dv) + '</td><td>' + con + '</td>' +
-        '<td>' + (c.dangVe > 0 ? supNum(c.dangVe) + " " + t.dv + ' <button type="button" class="btn ghost small" data-sup-nhan="' + t.k + '" data-q="' + c.dangVe + '">Đã nhận</button>' : "—") + '</td></tr>';
+        '<td>' + (c.left === null ? "—" : supNum(c.left) + " " + t.dv) + '</td><td>' + con + '</td></tr>';
     }).join("");
     var gap = list.filter(function(x){ return x.c.gap; });
     $("sup-alert").innerHTML = gap.length ? '<div class="sup-alert">' + gap.map(function(x){
       var c = x.c, d = c.days < 1 ? "dưới 1 ngày" : Math.floor(c.days) + " ngày";
       return "<div>" + x.t.ten + " còn " + d + ": " +
-        (c.mua > 0 ? "mua thêm " + supNum(c.mua) + " " + x.t.dv : "đang về " + supNum(c.dangVe) + " " + x.t.dv + ", nhớ giục giao") + "</div>";
+        "mua thêm " + supNum(c.mua) + " " + x.t.dv + "</div>";
     }).join("") + "</div>" : "";
     var badge = $("supplies-badge");
     badge.hidden = !gap.length; badge.textContent = gap.length;
@@ -4804,7 +4812,7 @@
     var b = e.target.closest("button[data-v]"); if(!b) return;
     supMode = b.getAttribute("data-v");
     $("sup-seg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
-    $("sup-save").textContent = { kiem:"Lưu tồn hiện tại", dat:"Lưu hàng vừa đặt", nhan:"Lưu hàng vừa nhận" }[supMode];
+    $("sup-save").textContent = { kiem:"Lưu tồn hiện tại", nhan:"Lưu hàng nhập thêm" }[supMode];
   });
   $("sup-save").addEventListener("click", function(){
     var rows = [], bad = false;
@@ -4823,12 +4831,7 @@
     });
   });
   $("panel-supplies").addEventListener("click", function(e){
-    var n = e.target.closest("[data-sup-nhan]"), x = e.target.closest("[data-sup-xoa]");
-    if(n){
-      n.disabled = true;
-      supInsert([{ loai:n.getAttribute("data-sup-nhan"), viec:"nhan", so_luong:Number(n.getAttribute("data-q")) }], "Đã cộng hàng về vào tồn.")
-        .then(function(ok){ if(!ok) n.disabled = false; });
-    }
+    var x = e.target.closest("[data-sup-xoa]");
     if(x && confirm("Xoá lần nhập này?")){
       deleteById(T_SUPPLIES, x.getAttribute("data-sup-xoa")).then(loadSupplies)
         .catch(function(){ showToast("sup-toast","err","Xoá thất bại, thử lại."); });
