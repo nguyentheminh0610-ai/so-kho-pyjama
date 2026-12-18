@@ -243,8 +243,13 @@
   .notice-empty{ font-size:12.5px; color:var(--ink-2); margin:8px 0 0; }
   .notice-add-form{ margin-top:10px; padding-top:10px; border-top:1px solid var(--border-soft); }
   .notice-add-form textarea{ width:100%; resize:vertical; font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--border-soft); background:var(--surface); color:var(--ink); }
-  .top-row{ display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
-  .top-col{ flex:1 1 440px; min-width:0; }
+  .top-row{ display:flex; gap:14px; align-items:stretch; flex-wrap:wrap; margin-bottom:14px; }
+  .top-col{ flex:1 1 440px; min-width:0; display:flex; flex-direction:column; }
+  .top-col > .notice-board{ margin-bottom:0; flex:1; }
+  /* Hoàn chưa nhận cao bằng khu đơn trễ bên cạnh: khung cuộn lấp phần còn lại, tối thiểu ~4 dòng */
+  .top-col > #retalert-board:not([hidden]){ display:flex; flex-direction:column; }
+  .top-col #retalert-body{ flex:1; display:flex; flex-direction:column; min-height:0; }
+  .top-col .retalert-scroll{ flex:1 1 0; max-height:none; min-height:150px; contain:size; }
   .top-col:not(:has(> :not([hidden]))){ display:none; }
   .top-col .retalert-item{ flex-wrap:nowrap; align-items:center; }
   .top-col .retalert-item .meta{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -485,8 +490,8 @@
 
   <p id="conn-msg"></p>
 
-  <!-- 2 CỘT ĐẦU TRANG (anh Minh chốt 18/12/2026): trái = đơn trễ + hoàn chưa nhận, phải = Việc cần làm.
-       Màn hẹp (điện thoại) tự xuống thành 1 cột như cũ. -->
+  <!-- ĐẦU TRANG (anh Minh chốt 18/12/2026, lần 2): hàng trên 2 cột = đơn trễ | hoàn chưa nhận (cao bằng nhau),
+       Việc cần làm nằm dưới, dài hết bề ngang. Màn hẹp (điện thoại) tự xuống thành 1 cột. -->
   <div class="top-row">
   <div class="top-col">
   <!-- CẢNH BÁO ĐƠN TRỄ (25/11/2026): đơn đã có mã vận đơn mà hãng chưa lấy lúc 20:00 — hiện ở mọi tab -->
@@ -496,6 +501,8 @@
     <div id="late-groups"></div>
     <p class="late-acks" id="late-acks" hidden></p>
   </div>
+  </div>
+  <div class="top-col">
   <div class="notice-popup-overlay" id="late-gate" hidden>
     <div class="notice-popup-box late-gate-box">
       <h2>⚠️ Đơn trễ hạn cần xử lý trước</h2>
@@ -521,7 +528,7 @@
     <p class="retalert-transit" id="retalert-transit" hidden></p>
   </div>
   </div>
-  <div class="top-col">
+  </div>
 
   <div class="notice-board" id="notice-board" hidden>
     <div class="notice-board-head">
@@ -549,8 +556,6 @@
       <button type="button" class="btn small" id="notice-save" style="width:auto; margin-top:8px;">Lưu việc cần làm</button>
     </div>
     <div id="notice-list"></div>
-  </div>
-  </div>
   </div>
 
   <div class="notice-popup-overlay" id="notice-popup-overlay" hidden>
@@ -990,7 +995,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 b (đầu trang 2 cột, Việc cần làm gọn 1 dòng)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 18/12/2026 c (đơn trễ | hoàn chưa nhận trên, Việc cần làm dưới dài hết)</span></p>
 </div>
 
 <script>
