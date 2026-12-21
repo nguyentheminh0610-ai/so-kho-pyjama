@@ -1025,7 +1025,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 19/12/2026 (số đơn trên 2 sàn + quy trình đơn tồn)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 (tỷ lệ lỗi: đơn chung tính 0,5 đơn, trọn 1 lỗi mỗi người)</span></p>
 </div>
 
 <script>
@@ -2910,12 +2910,12 @@
 
     Promise.all([
       sbGetAll(T_RETURNS+"?scan_date=gte."+monthStart+"&scan_date=lte."+end+"&select=platform,staff&order=id.asc"),
-      sbGetAll(T_OUTBOUND+"?scan_date=gte."+monthStart+"&scan_date=lte."+end+"&select=platform,staff&order=id.asc"),
+      sbGetAll(T_OUTBOUND+"?scan_date=gte."+monthStart+"&scan_date=lte."+end+"&select=platform,staff,co_staff&order=id.asc"),
       sbGetAll(T_MATCH+"?status=eq.pending&select=platform,match_key,loai,updated_at&order=updated_at.asc,id.asc"),
       surplusQuery,
       sbGetAll(T_RETURNS+"?has_problem=eq.true&scan_date=gte."+monthStart+"&scan_date=lte."+end+"&select=complaint_status,complaint_result&order=id.asc"),
       // lỗi ghi từ đầu tháng trở đi, lát nữa lọc lại theo NGÀY TÍCH đơn (xem errInRange)
-      sbGetAll(T_ERRLOG+"?created_at=gte."+monthStart+"T00:00:00&select=code,error_type,detail_reason,created_at&order=id.asc")
+      sbGetAll(T_ERRLOG+"?created_at=gte."+monthStart+"T00:00:00&select=code,error_type,detail_reason,reason,created_at&order=id.asc")
     ]).then(function(results){
       var dates = {};
       return fetchPackerByCodes((results[5] || []).map(function(e){ return e.code; }), dates).then(function(packerMap){
@@ -2997,7 +2997,7 @@
           '<span class="foot">'+errKhoVan+' lỗi / '+khoVanDenom+' đơn đi · '+rateNote+'</span></div>';
       kpiGrid.innerHTML = tilesHtml;
 
-      renderStaffErrorCards(errLogMonthRows, outboundRows, returnsRows, tilesHtml, results[6]);
+      renderStaffErrorCards(errLogMonthRows, outboundRows, tilesHtml);
       renderDashOutstanding(outstandingRows);
       renderDashSurplus(surplusRows);
       updateListsBadge();
@@ -3010,7 +3010,7 @@
      thêm thẻ vào lưới KPI, không chặn phần còn lại của Tổng quan.
      Chỉ đếm lỗi KHO VẬN: lỗi sản phẩm là của nhà cung cấp, lỗi khách quan là của
      khách — không phải việc của người đóng đơn. */
-  function renderStaffErrorCards(errRows, outRows, retRows, baseHtml, packerMap){
+  function renderStaffErrorCards(errRows, outRows, baseHtml){
     var kpiGrid = $("kpi-grid");
     var khoVanRows = (errRows || []).filter(function(e){ return e.error_type === "kho_van"; });
     if(!khoVanRows.length) return;
@@ -3019,49 +3019,59 @@
     // là giao thiếu/giao nhầm — chỉ phát sinh khi đóng đơn gửi đi, nên không cộng
     // đơn hoàn vào mẫu số. So thẳng được với ngưỡng thưởng chất lượng 0,5% / 1%.
     // Gộp theo tên viết thường vì dữ liệu cũ có cả "minh" lẫn "Minh".
+    // ĐƠN ĐÓNG CHUNG (chủ shop chốt 22/12/2026, khớp với thưởng chất lượng ở tab Lương):
+    // mỗi người tính 0,5 đơn, nhưng đơn đó lỗi thì MỖI người chịu trọn 1 lỗi. Trước đó thẻ chỉ
+    // tính cho người đứng tên chính, người đóng cùng không có đơn lẫn lỗi nào.
     var scanned = {};
-    function countScan(rows, field){
-      (rows || []).forEach(function(r){
-        var v = String(r.staff || "").trim();
-        if(!v || looksLikeTrackingCode(v)) return;
-        var k = v.toLowerCase();
-        if(!scanned[k]) scanned[k] = { out: 0, ret: 0 };
-        scanned[k][field]++;
-      });
+    function realName(v){ v = String(v || "").trim(); return v && !looksLikeTrackingCode(v) ? v : ""; }
+    function countOut(name, field){
+      if(!name) return;
+      var k = name.toLowerCase();
+      if(!scanned[k]) scanned[k] = { name: name, rieng: 0, chung: 0 };
+      scanned[k][field]++;
     }
-    countScan(outRows, "out"); countScan(retRows, "ret");
-    Promise.resolve(packerMap || fetchPackerByCodes(khoVanRows.map(function(e){ return e.code; }))).then(function(map){
+    (outRows || []).forEach(function(r){
+      var a = realName(r.staff), b = realName(r.co_staff);
+      countOut(a, b ? "chung" : "rieng");
+      countOut(b, "chung");
+    });
+    fetchPackerInfoByCodes(khoVanRows.map(function(e){ return e.code; })).then(function(map){
       if(kpiGrid.innerHTML.indexOf(baseHtml) !== 0) return;   // dashboard đã vẽ lại trong lúc chờ
       var byStaff = {}, order = [], unknown = 0;
       khoVanRows.forEach(function(e){
-        var who = map[String(e.code || "").trim().toLowerCase()];
-        if(!who){ unknown++; return; }
-        var k = who.toLowerCase();
-        if(!byStaff[k]){ byStaff[k] = { name: who, total: 0, thieu: 0, nham: 0, khac: 0 }; order.push(k); }
-        var s = byStaff[k];
-        s.total++;
-        if(e.detail_reason === "giao_thieu") s.thieu++;
-        else if(e.detail_reason === "giao_nham") s.nham++;
-        else s.khac++;
+        var f = map[errKey(e.code)], shares = errShares(e.reason);
+        if(!f && !shares){ unknown++; return; }
+        (shares || [{ name: f.staff, w: 1 }, { name: realName(f.co), w: 1 }]).forEach(function(x){
+          var who = x.name;
+          if(!who) return;
+          var k = who.toLowerCase();
+          if(!byStaff[k]){ byStaff[k] = { name: who, total: 0, thieu: 0, nham: 0, khac: 0 }; order.push(k); }
+          var s = byStaff[k];
+          s.total += x.w;
+          if(e.detail_reason === "giao_thieu") s.thieu += x.w;
+          else if(e.detail_reason === "giao_nham") s.nham += x.w;
+          else s.khac += x.w;
+        });
       });
       // Người có quét đơn mà không lỗi nào vẫn hiện thẻ (0% là tin tốt, phải thấy được).
       Object.keys(scanned).forEach(function(k){
-        if(!byStaff[k]){ byStaff[k] = { name: k, total: 0, thieu: 0, nham: 0, khac: 0 }; order.push(k); }
+        if(!byStaff[k]){ byStaff[k] = { name: scanned[k].name, total: 0, thieu: 0, nham: 0, khac: 0 }; order.push(k); }
       });
       order.sort(function(a, b){ return byStaff[b].total - byStaff[a].total; });
       var html = order.map(function(k){
         var s = byStaff[k];
-        var sc = scanned[k] || { out: 0, ret: 0 };
-        var den = sc.out;   // chỉ đơn ĐI của chính người đó — lỗi giao thiếu/giao nhầm sinh lúc đóng đơn gửi đi, không liên quan đơn hoàn (chủ shop chốt 29/10/2026)
+        var sc = scanned[k] || { rieng: 0, chung: 0 };
+        var den = sc.rieng + sc.chung / 2;   // chỉ đơn ĐI của chính người đó — lỗi giao thiếu/giao nhầm sinh lúc đóng đơn gửi đi, không liên quan đơn hoàn (chủ shop chốt 29/10/2026)
         var rate = den ? s.total / den : null;
         var cls = rate === null ? "" : (rate < 0.005 ? "good" : (rate <= 0.01 ? "warn" : "crit"));
         var rateLine = rate === null
           ? '<span class="rate">chưa quét đơn đi nào tháng này</span>'
           : '<span class="rate '+cls+'">'+(rate*100).toFixed(2).replace(".", ",")+'%</span>' +
-            '<span class="rate-den">trên '+den+' đơn đi</span>';
-        var foot = "Giao thiếu <b>"+s.thieu+"</b> · Giao nhầm <b>"+s.nham+"</b>" + (s.khac ? " · Khác <b>"+s.khac+"</b>" : "");
+            '<span class="rate-den">trên '+String(den).replace(".", ",")+' đơn đi'+(sc.chung ? ' ('+sc.rieng+' riêng + '+sc.chung+' chung × 0,5)' : '')+'</span>';
+        var vn = function(n){ return String(n).replace(".", ","); };   // 17.5 -> 17,5
+        var foot = "Giao thiếu <b>"+vn(s.thieu)+"</b> · Giao nhầm <b>"+vn(s.nham)+"</b>" + (s.khac ? " · Khác <b>"+vn(s.khac)+"</b>" : "");
         return '<div class="kpi"><span class="lbl">Lỗi kho vận · '+escapeHtml(s.name)+'</span>' +
-          '<span class="val tabular'+(s.total ? " crit" : "")+'">'+s.total+'</span>' +
+          '<span class="val tabular'+(s.total ? " crit" : "")+'">'+vn(s.total)+'</span>' +
           '<span class="foot">'+foot+'</span>' +
           '<span class="rate-row">'+rateLine+'</span></div>';
       }).join("");
@@ -3071,7 +3081,7 @@
           '<span class="foot">mã đơn không có trong sổ đã quét — đơn cũ hoặc gõ sai mã</span></div>';
       }
       kpiGrid.innerHTML = baseHtml + html;
-    });
+    }).catch(function(err){ console.error("staff error cards", err); });
   }
   /* ================= 6. LƯƠNG (20/10/2026, sửa 01/11/2026) =================
      Tính thẳng từ dữ liệu quét của Sổ Kho, theo quy chế chủ shop chốt 20/10/2026
@@ -3622,7 +3632,7 @@
       p.tienDon = 300 * p.rieng + 150 * p.chung;
       p.congHoan = 2000 * p.hoan;
       p.don2 = 2 * p.rieng + p.chung;                          // đơn quy đổi (số nguyên: riêng = 2, chung = 1)
-      p.loi2 = 2 * p.loiR + p.loiC;
+      p.loi2 = 2 * (p.loiR + p.loiC + (p.loiTay || 0));                 // đơn chung: mỗi người chịu TRỌN 1 lỗi (chủ shop chốt 22/12/2026, trước đó 0,5)
       p.factor = payNewBonusFactor(p.joinDay, p.endDay, D);    // vào làm giữa tháng: tháng đầu không thưởng; nghỉ giữa tháng: chia 2
       p.quality = payNewQuality(p.loi2, p.don2);
       p.qualityBase = p.quality.amount;
@@ -3736,7 +3746,7 @@
     return Promise.all([
       sbGetAll(T_OUTBOUND+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&select=code,staff,co_staff,scan_date&order=id.asc"),
       sbGetAll(T_RETURNS+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&select=staff,scan_date,return_type&order=id.asc"),
-      withErrors ? sbGetAll(T_ERRLOG+"?created_at=gte."+range.start+"T00:00:00&select=code,error_type,created_at&order=id.asc") : Promise.resolve([]),   // lọc lại theo ngày tích (errInRange)
+      withErrors ? sbGetAll(T_ERRLOG+"?created_at=gte."+range.start+"T00:00:00&select=code,error_type,reason,created_at&order=id.asc") : Promise.resolve([]),   // lọc lại theo ngày tích (errInRange)
       payScannedNames(payShiftMonth(year, mon, -1)),
       (isCurrentMonth || isFutureMonth) ? Promise.resolve({}) : payScannedNames(payShiftMonth(year, mon, 1)),
       sbGetAll(T_SPECIAL+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,loai,ghi_chu&order=ngay.asc").catch(function(){ return null; }),
@@ -3781,7 +3791,7 @@
         var p = { key: key, name: name, days: {}, orders: 0, returnsPaid: 0, returnsBoom: 0, workDays: 0, firstDay: null, lastDay: null };
         return p;
       }
-      function addPerson(p){ p.rieng = 0; p.chung = 0; p.hoan = 0; p.loiR = 0; p.loiC = 0; people.push(p); byKey[p.key] = p; }
+      function addPerson(p){ p.rieng = 0; p.chung = 0; p.hoan = 0; p.loiR = 0; p.loiC = 0; p.loiTay = 0; people.push(p); byKey[p.key] = p; }
       (dirRows || []).forEach(function(r){
         if(r.chuc_vu !== "dong_don") return;                                   // quản lý / NV live không ăn lương đóng đơn
         var vao = r.ngay_vao_lam, nghi = r.ngay_nghi_viec || null;
@@ -3823,10 +3833,12 @@
       retRows.forEach(function(r){ var p = byKey[K(r.staff)]; if(p) p.hoan++; });   // mọi kiện hoàn, kể cả loại C (huỷ chưa đi)
       var untraced = 0;
       d.khoVan.forEach(function(e){
+        var shares = errShares(e.reason);                       // lỗi chia tay trong lý do (quên tích đơn)
+        if(shares){ shares.forEach(function(x){ var p = byKey[K(x.name)]; if(p) p.loiTay += x.w; }); return; }
         var f = d.info[String(e.code || "").trim().toLowerCase()];
         if(!f){ untraced++; return; }
         var s = K(f.staff), c = f.co ? K(f.co) : null;
-        if(c){ if(byKey[s]) byKey[s].loiC++; if(byKey[c]) byKey[c].loiC++; }   // đơn chung: mỗi người 0,5 lỗi (phần quản lý bỏ)
+        if(c){ if(byKey[s]) byKey[s].loiC++; if(byKey[c]) byKey[c].loiC++; }   // đơn chung: mỗi người trọn 1 lỗi (phần quản lý bỏ)
         else if(byKey[s]) byKey[s].loiR++;
       });
       var specialMap = {}, cutoffMap = {}, byDayCut = {};
@@ -3911,7 +3923,7 @@
         '<div class="pn-dt hint" hidden style="margin:8px 0 0;line-height:1.7;">' +
           '<b>Lương cứng:</b> '+(out.high ? 'cao điểm' : 'thấp điểm')+' — quỹ cả kho '+payMoney(payNewFund(out.high, 1))+' nếu hôm đó 1 bạn làm, '+payMoney(payNewFund(out.high, 2))+' nếu từ 2 bạn. Mỗi ngày lấy quỹ của ngày đó ÷ '+S.D+' ngày ÷ số bạn đang trong kỳ. Tháng này thực trả '+payMoney(out.fund)+' cả kho. Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>' +
           '<b>Tiền đơn:</b> '+p.rieng+' × 300đ + '+p.chung+' × 150đ = '+payMoney(p.tienDon)+'. <b>Hoàn:</b> '+p.hoan+' kiện × 2.000đ = '+payMoney(p.congHoan)+'.<br>' +
-          '<b>Chất lượng:</b> lỗi quy đổi '+(p.loi2/2)+' trên '+(p.don2/2)+' đơn quy đổi ('+p.quality.note+', mức '+payMoney(p.qualityBase)+(p.factor === 1 ? '' : (p.factor === 0 ? ' × 0 vì mới vào giữa tháng' : ' × '+p.factor+' vì nghỉ giữa tháng'))+').<br>' +
+          '<b>Chất lượng:</b> '+String(p.loi2/2).replace(".", ",")+' lỗi trên '+String(p.don2/2).replace(".", ",")+' đơn quy đổi (đơn chung: mỗi bạn tính 0,5 đơn, lỗi thì mỗi bạn chịu trọn 1 lỗi; '+p.quality.note+', mức '+payMoney(p.qualityBase)+(p.factor === 1 ? '' : (p.factor === 0 ? ' × 0 vì mới vào giữa tháng' : ' × '+p.factor+' vì nghỉ giữa tháng'))+').<br>' +
           '<b>16h:</b> quỹ '+payMoney(PN_FUND_16H)+' chia đều theo tháng cho '+nElig+' bạn đủ điều kiện thưởng, phần của bạn '+payMoney(p.fund16)+'. Tỷ lệ trễ chung cả kho cả tháng: '+p.h16.tu+'/'+p.h16.mau+' đơn.</div>' +
         '<button type="button" class="btn ghost small" data-pn-toggle style="margin-top:8px;">Xem cách tính chi tiết</button>' +
       '</div>';
@@ -3919,7 +3931,7 @@
 
     var pairKeys = Object.keys(S.pairs).sort();
     $("paynew-rates").innerHTML =
-      '<div class="twrap"><table><thead><tr><th>Bạn</th><th>Đơn riêng</th><th>Đơn chung</th><th>Đơn quy đổi</th><th>Lỗi trọng số</th><th>Tỷ lệ lỗi</th><th>Thưởng chất lượng</th><th>Trễ 16h (tử/mẫu)</th><th>Tỷ lệ trễ</th></tr></thead><tbody>' +
+      '<div class="twrap"><table><thead><tr><th>Bạn</th><th>Đơn riêng</th><th>Đơn chung</th><th>Đơn quy đổi</th><th>Số lỗi</th><th>Tỷ lệ lỗi</th><th>Thưởng chất lượng</th><th>Trễ 16h (tử/mẫu)</th><th>Tỷ lệ trễ</th></tr></thead><tbody>' +
       list.map(function(p){
         return '<tr><td>'+escapeHtml(p.name)+'</td><td class="tabular">'+p.rieng+'</td><td class="tabular">'+p.chung+'</td><td class="tabular">'+(p.don2/2)+'</td><td class="tabular">'+(p.loi2/2)+'</td><td class="tabular">'+payNewPct(p.don2 ? p.loi2 / p.don2 : null)+'</td><td class="tabular">'+payMoney(p.quality.amount)+'</td><td class="tabular">'+(p.h16.state === "du" ? (+p.h16.tu.toFixed(2))+"/"+(+p.h16.mau.toFixed(2)) : (p.h16.state === "cho" ? "chờ dữ liệu" : "thiếu "+p.h16.X+"/"+p.h16.Y+" ngày"))+'</td><td class="tabular">'+(p.h16.state === "du" ? payNewPct(p.h16.rate) : "—")+'</td></tr>';
       }).join("") + '</tbody></table></div>' +
@@ -4175,6 +4187,20 @@
   function errInRange(e, scanDate, range){
     var d = scanDate || String(e.created_at || "").slice(0, 10);
     return d >= range.start && d <= range.end;
+  }
+  /* Chia lỗi BẰNG TAY (chủ shop chốt 22/12/2026): lỗi không tra được người vì hôm đó quên tích đơn thì
+     ghi vào lý do của dòng lỗi "[Chia lỗi: Giáp 0,5; Vinh 0,5]" — số là phần lỗi mỗi người chịu, ưu tiên
+     hơn người tra theo mã. Đơn không có trong sổ quét nên không cộng đơn cho ai. init.js (Sổ Vận Hành)
+     có bản sao hàm này, sửa một bên thì sửa cả bên kia. */
+  function errShares(reason){
+    var m = /\[Chia lỗi:([^\]]+)\]/i.exec(String(reason || "").normalize("NFC"));
+    if(!m) return null;
+    var out = [];
+    m[1].split(";").forEach(function(t){
+      var x = /^\s*(.+?)\s+(\d+(?:[.,]\d+)?)\s*$/.exec(t);
+      if(x) out.push({ name: x[1], w: +x[2].replace(",", ".") });
+    });
+    return out.length ? out : null;
   }
   function errKey(code){ return String(code == null ? "" : code).trim().toLowerCase(); }
   var errLogCache = [];
