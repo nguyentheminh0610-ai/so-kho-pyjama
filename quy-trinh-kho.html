@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quy trình xử lý đơn tồn - Kho SOME.TIME</title>
 <style>
-  /* Chốt 19/12/2026. Nội dung chuẩn: .claude/shared/quy-trinh-don-ton-kho.md. Sửa một bên thì sửa cả bên kia. */
+  /* Chốt 19/12/2026, tờ 2 viết lại theo tab "Đơn tồn" 23/12/2026. Nội dung chuẩn: .claude/shared/quy-trinh-don-ton-kho.md. Sửa một bên thì sửa cả bên kia. */
   *{ box-sizing:border-box; }
   body{ margin:0; background:#e9e7e1; color:#17140f; font:15px/1.4 "Segoe UI", Arial, sans-serif; }
   .bar{ text-align:center; padding:12px; }
@@ -25,7 +25,7 @@
   table{ width:100%; border-collapse:collapse; }
   th,td{ border:1.5px solid #17140f; padding:6px 8px; text-align:left; vertical-align:top; }
   th{ background:#ebe8e1; }
-  td:first-child{ font-weight:700; }
+  td:first-child{ font-weight:700; white-space:nowrap; }
   .end{ margin-top:12px; font-size:16px; font-weight:700; }
   .page.to1{ font-size:18px; } .page.to1 .box b.h{ font-size:19px; }
   .page.to2{ font-size:16px; }
@@ -59,7 +59,7 @@
     <div><div class="tag">CHƯA chuẩn bị</div>
       <div class="box go"><b class="h">Đơn mới</b>TikTok: Đang chờ vận chuyển.<br>Shopee: Chưa xử lý.<br>→ Để đó, <b>in ở bước 4</b>.</div></div>
     <div><div class="tag">ĐÃ chuẩn bị</div>
-      <div class="box"><b class="h">Bước 2. Đếm phiếu và kiện ở kho</b>TikTok: Đang chờ lấy hàng.<br>Shopee: Đã xử lý.<br>So <b>từng mã</b> với sàn. Sàn còn 3 đơn thì kho phải có đủ 3 phiếu hoặc kiện.
+      <div class="box"><b class="h">Bước 2. Quét phiếu và kiện ở kho</b>TikTok: Đang chờ lấy hàng.<br>Shopee: Đã xử lý.<br>Mở Sổ Kho, tab <b>Đơn tồn</b>, bấm Bắt đầu lượt, quét hết.
       <div class="why">Để làm gì: biết đơn nào đang thất lạc.</div></div></div>
   </div>
   <div class="arrow">↓ Có thấy phiếu hoặc kiện của mã đó không?</div>
@@ -68,16 +68,16 @@
     <div><div class="tag">THẤY</div>
       <div class="box go"><b class="h">Cho đi trước</b>Phiếu chưa đóng: đóng hàng, tích đi.<br>Kiện đã đóng: kiểm đã tích đi chưa, giao shipper.<br>Hết hàng: ghi vào “Đơn đã in nhưng chưa đóng được”.</div></div>
     <div><div class="tag">KHÔNG THẤY</div>
-      <div class="box"><b class="h">Bước 3. Tra mã trong Sổ Kho</b>Mục 4. Danh sách → Đơn đi.
+      <div class="box"><b class="h">Bước 3. Bấm Chốt lượt</b>Sổ Kho hiện các mã Thiếu và Tìm.
       <div class="why">Để làm gì: biết kiện đã rời bàn đóng hàng hay chưa.</div></div></div>
   </div>
   <div class="arrow">↓ Sổ Kho đã tích đi chưa?</div>
 
   <div class="two">
     <div><div class="tag">ĐÃ tích đi</div>
-      <div class="box ask"><b class="h">Tìm kiện, rồi hỏi shipper</b>1. Tìm kỹ ngoài kho, có thể shipper bỏ sót.<br>2. Không thấy: hỏi shipper đơn vướng gì. Ví dụ phiếu nhàu, thiếu QR nên kho của hãng không xác nhận được.<br>3. Báo quản lý kết quả.</div></div>
+      <div class="box ask"><b class="h">TÌM kiện, rồi hỏi shipper</b>1. Tìm kỹ ngoài kho, có thể shipper bỏ sót.<br>2. Không thấy: hỏi shipper đơn vướng gì. Ví dụ phiếu nhàu, thiếu QR nên kho của hãng không xác nhận được.<br>3. Báo quản lý kết quả.</div></div>
     <div><div class="tag">CHƯA tích đi</div>
-      <div class="box ask"><b class="h">Phiếu có thể bị rơi: in lại</b>1. Tìm lại quanh bàn in, bàn đóng.<br>2. Không thấy: in lại <b>đúng 1 phiếu</b>, đóng, tích đi.<br>3. Sau đó thấy phiếu cũ: <b>xé bỏ ngay</b>, tránh gửi 2 lần.</div></div>
+      <div class="box ask"><b class="h">THIẾU phiếu: in lại</b>1. Tìm lại quanh bàn in, bàn đóng.<br>2. Không thấy: in lại <b>đúng 1 phiếu</b>, đóng, tích đi.<br>3. Sau đó thấy phiếu cũ: <b>xé bỏ ngay</b>, tránh gửi 2 lần.</div></div>
   </div>
   <div class="arrow">↓ Mọi đơn cũ đã rõ nguyên nhân và có hướng xử lý</div>
 
@@ -87,35 +87,28 @@
 </section>
 
 <section class="page to2">
-  <h1>TỜ 2. Có kiện tồn ở kho, làm gì?</h1>
-  <p class="goal"><b>Mục đích:</b> kiện nào nằm lại kho cũng phải về đúng chỗ: cho đi, cất kệ, hoặc nhận hoàn.</p>
+  <h1>TỜ 2. Quét ở tab Đơn tồn, làm gì?</h1>
+  <p class="goal"><b>Mục đích:</b> quét mã nào cũng biết ngay phải làm gì. Trạng thái trên sàn là gốc, rồi mới tới Sổ Kho.</p>
 
-  <div class="box"><b class="h">Bước 1. Tra mã vận đơn trên Sổ Kho</b>
-    Xem “Việc cần làm” (đơn gửi bù) và mục 4. Danh sách (Đơn đi, Đơn hoàn).
-    <div class="why">Để làm gì: biết kho mình đã làm gì với kiện này.</div></div>
-  <div class="arrow">↓</div>
-  <div class="box"><b class="h">Bước 2. Tra mã đó trên sàn</b>
-    Đơn gửi bù không có mã trên sàn, chỉ cần xem ở Sổ Kho.
-    <div class="why">Để làm gì: biết đơn còn phải đi hay không.</div></div>
-  <div class="arrow">↓ Sàn báo gì?</div>
+  <div class="box"><b class="h">Cách làm</b>
+    1. Sổ Kho → tab <b>Đơn tồn</b> → Bắt đầu lượt. 2. Quét hết phiếu, kiện còn ở kho, làm theo chữ to trên màn hình. 3. Quét hết thì bấm <b>Chốt lượt</b> để biết đơn Thiếu và đơn phải Tìm.
+    <div class="why">Tab này chỉ hướng dẫn. Đóng xong vẫn phải quét ở “Tích đơn đi”, kiện huỷ vẫn phải quét ở “Tích đơn hoàn”.</div></div>
 
-  <div class="three">
-    <div class="box go"><b class="h">1. PHẢI ĐI</b>Sàn còn báo chưa đi, hoặc đơn gửi bù chưa gửi.<br><b>→ Đóng, tích đi, giao shipper</b></div>
-    <div class="box stop"><b class="h">2. KHÔNG ĐI NỮA</b>Đơn đã huỷ, hoặc sàn báo đã đi mà kiện vẫn ở kho.<br><b>→ Không giao shipper</b></div>
-    <div class="box ask"><b class="h">3. HÀNG VỀ</b>Khách trả hàng, hoặc giao không thành công.<br><b>→ Tích đơn hoàn</b></div>
-  </div>
-
-  <h2>Từng trường hợp</h2>
+  <h2>10 tình huống</h2>
   <div class="scroll"><table>
-    <tr><th style="width:27%">Thấy gì</th><th style="width:30%">Nghĩa là</th><th>Làm gì</th></tr>
-    <tr class="go"><td>Sàn chưa đi, Sổ Kho chưa tích</td><td>Chưa đóng xong hoặc quên tích</td><td>Kiểm đúng hàng, tích đi, giao shipper</td></tr>
-    <tr class="go"><td>Sàn chưa đi, Sổ Kho đã tích</td><td>Shipper bỏ sót, hoặc phiếu hỏng bị trả lại</td><td>Xem phiếu còn quét được không. Hỏng thì in lại phiếu, bỏ phiếu cũ. Giao shipper lượt gần nhất</td></tr>
-    <tr class="go"><td>Đơn gửi bù chưa tích đi</td><td>Khách đang chờ hàng thiếu</td><td>Cho đi ngay, tích đi, bấm xong ở “Việc cần làm”</td></tr>
-    <tr class="stop"><td>Sàn báo đã huỷ</td><td>Khách không mua nữa</td><td>Không giao. Đã tích đi thì quét vào “Tích đơn hoàn”. Bóc, kiểm hàng, cất kệ, xé phiếu</td></tr>
-    <tr class="stop"><td>Sàn báo đang giao hoặc đã giao, không có trả hàng</td><td>Nghi in trùng phiếu, đóng 2 kiện cho 1 đơn</td><td>Để riêng, báo quản lý. Quản lý xác nhận trùng mới bóc, cất kệ, xé phiếu</td></tr>
-    <tr class="ask"><td>Sàn báo trả hàng hoặc giao không thành công</td><td>Hàng hoàn đã về kho</td><td>Tích đơn hoàn. Hàng khách trả thì bóc kiểm, có lỗi thì báo quản lý</td></tr>
-    <tr><td>Mất phiếu hoặc không tra ra</td><td>Chưa biết của đơn nào</td><td>Để khu riêng, chụp ảnh gửi quản lý. Không tự cất kệ</td></tr>
+    <tr><th style="width:12%">Nhóm</th><th style="width:27%">Trên sàn</th><th style="width:23%">Sổ Kho, ở kho</th><th>Làm gì</th></tr>
+    <tr class="go"><td>ĐÓNG</td><td rowspan="4" style="background:#fff">Shopee: <b>Đã xử lý</b><br>TikTok: <b>Đang chờ lấy hàng</b></td><td>Chưa tích, có phiếu</td><td>Đóng ngay, tích đi, giao shipper</td></tr>
+    <tr class="go"><td>THIẾU</td><td>Chưa tích, không có phiếu</td><td>In lại 1 phiếu, đóng, tích đi. Thấy phiếu cũ thì xé</td></tr>
+    <tr class="stop"><td>TRÙNG</td><td>Đã tích, vẫn thấy ở kho</td><td>Có kiện: giao shipper, không tích lại, phiếu thừa thì xé. Chỉ có phiếu: không đóng lại, báo quản lý</td></tr>
+    <tr class="ask"><td>TÌM</td><td>Đã tích, không có kiện</td><td>Tìm khu chờ shipper, hỏi shipper. Shipper không cầm thì báo quản lý</td></tr>
+    <tr class="stop"><td>THỪA</td><td rowspan="3" style="background:#fff">Shopee, TikTok: <b>Đã hủy</b></td><td>Chưa tích, có phiếu</td><td>Bỏ phiếu. Đã lỡ đóng thì bóc, cất kệ</td></tr>
+    <tr class="stop"><td>THỪA</td><td>Đã tích, có kiện</td><td>Không giao. Bóc, kiểm, cất kệ, quét Tích đơn hoàn</td></tr>
+    <tr class="ask"><td>TÌM</td><td>Đã tích, không có kiện</td><td>Nhặt lại kiện, về kho thì quét Tích đơn hoàn</td></tr>
+    <tr class="stop"><td>THỪA</td><td>Shopee: <b>Đang giao</b><br>TikTok: <b>Đang vận chuyển</b></td><td>Còn phiếu hoặc kiện</td><td>Phiếu: xé. Kiện: để riêng, quản lý xác nhận mới bóc</td></tr>
+    <tr class="go"><td>ĐÓNG</td><td>Không có trên sàn</td><td>Đơn gửi bù, chưa tích</td><td>Đóng, tích đi, giao shipper SPX</td></tr>
+    <tr class="stop"><td>THỪA</td><td>Không có trên sàn</td><td>Mã lạ</td><td>Để riêng, chụp ảnh báo quản lý</td></tr>
   </table></div>
+  <p style="margin:10px 0 0"><b>Hết hàng:</b> giữ phiếu ở khay chờ, ghi vào “Đơn đã in nhưng chưa đóng được”, quá 3 ngày báo quản lý. <b>Hàng khách trả hoặc giao không thành công:</b> không phải đơn tồn, quét ở “Tích đơn hoàn”.</p>
   <p class="end">Chưa rõ thì để riêng và hỏi quản lý. Không đoán, không tự gửi đi.</p>
 </section>
 </body>

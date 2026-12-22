@@ -661,12 +661,12 @@
   <nav class="tabnav" id="tabnav">
     <button data-tab="returns" class="active">1. Tích đơn hoàn</button>
     <button data-tab="outbound">2. Tích đơn đi</button>
+    <button data-tab="ton">Đơn tồn</button>
     <button data-tab="dashboard">3. Tổng quan</button>
     <button data-tab="lists">4. Danh sách <span class="n" id="lists-badge" hidden>0</span></button>
     <button data-tab="errorlog">5. Thống kê lỗi</button>
     <button data-tab="payroll">6. Lương</button>
     <button data-tab="supplies">7. Vật tư <span class="n" id="supplies-badge" hidden>0</span></button>
-    <button data-tab="nhap" id="nhap-tab" style="display:none">8. Nhập hàng <span class="n" id="nhap-badge" hidden>0</span></button>
   </nav>
 
   <!-- ================= 1. RETURNS ================= -->
@@ -825,6 +825,9 @@
   </div>
 
   <!-- ================= 3. DASHBOARD (Tổng quan) ================= -->
+  <!-- ĐƠN TỒN (chủ shop chốt 23/12/2026): toàn bộ code ở don-ton.js -->
+  <section class="panel" id="panel-ton" hidden><div id="ton-box"></div></section>
+
   <section class="panel" id="panel-dashboard" hidden>
     <div class="kpi-grid" id="kpi-grid">
       <div class="kpi"><span class="lbl">Số đơn hoàn</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
@@ -1132,18 +1135,12 @@
     </details>
   </section>
 
-  <!-- ================= 8. NHẬP HÀNG (chủ shop chốt 22/12/2026) — toàn bộ code ở nhap-hang.js ================= -->
-  <section class="panel" id="panel-nhap" hidden>
-    <div id="nh-box"></div>
-    <div class="toast" id="nh-toast" role="status"></div>
-  </section>
-
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 n (thêm tab Nhập hàng)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 a (thêm tab Đơn tồn)</span></p>
 </div>
 
-<script src="./nhap-hang.js?v=20261223n"></script>
+<script src="./don-ton.js?v=20261223a"></script>
 <script>
 (function(){
   "use strict";
@@ -2322,7 +2319,7 @@
   $("notice-save").addEventListener("click", addNotice);
 
   /* ---------------- tab nav ---------------- */
-  var tabs = ["returns","outbound","dashboard","lists","errorlog","payroll","supplies","nhap"];
+  var tabs = ["returns","outbound","ton","dashboard","lists","errorlog","payroll","supplies"];
   document.getElementById("tabnav").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-tab]");
     if(!btn) return;
@@ -2340,12 +2337,12 @@
     stopPoll();
     if(tab === "returns"){ loadReturnsToday(); startPoll(loadReturnsToday); }
     if(tab === "outbound"){ loadOutboundToday(); loadUnpackedToday(); startPoll(function(){ loadOutboundToday(); loadUnpackedToday(); }); }
+    if(tab === "ton" && window.DonTon) DonTon.open();
     if(tab === "dashboard") loadDashboard();
     if(tab === "lists") loadLists();
     if(tab === "errorlog") loadErrorLog();
     if(tab === "payroll") loadPayroll();
     if(tab === "supplies") loadSupplies();
-    if(tab === "nhap" && window.NhapHang) NhapHang.open();
   }
   function startPoll(fn){ stopPoll(); state.pollTimer = setInterval(fn, 6000); }
   function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer = null; } }
@@ -3075,13 +3072,14 @@
     $("scan-video").srcObject = null;
     $("scan-modal").hidden = true;
   }
-  function openScanner(){
+  function openScanner(onCode, toastId){ /* onCode: tab Đơn tồn dùng chung camera; không truyền = Tích đơn đi như cũ */
+    toastId = toastId || "outbound-toast";
     if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
-      showToast("outbound-toast","err","Trình duyệt này không hỗ trợ mở camera — dùng máy quét mã vạch hoặc nhập tay mã đơn.");
+      showToast(toastId,"err","Trình duyệt này không hỗ trợ mở camera — dùng máy quét mã vạch hoặc nhập tay mã đơn.");
       return;
     }
     if(!(window.ZXingBrowser)){
-      showToast("outbound-toast","err","Chưa tải được thư viện quét camera (kiểm tra kết nối mạng) — dùng máy quét mã vạch hoặc nhập tay mã đơn.");
+      showToast(toastId,"err","Chưa tải được thư viện quét camera (kiểm tra kết nối mạng) — dùng máy quét mã vạch hoặc nhập tay mã đơn.");
       return;
     }
     var video = $("scan-video");
@@ -3118,6 +3116,7 @@
           var val = String(result.getText() || "").trim();
           if(val){
             closeScanner();
+            if(onCode){ onCode(val); return; }
             var input = $("outbound-code");
             input.value = val;
             input.dispatchEvent(new Event("input"));
@@ -3131,7 +3130,7 @@
       console.error(err);
     });
   }
-  $("outbound-scan-btn").addEventListener("click", openScanner);
+  $("outbound-scan-btn").addEventListener("click", function(){ openScanner(); });
   $("scan-modal-close").addEventListener("click", closeScanner);
 
   /* ================= ĐỐI CHIẾU TỰ ĐỘNG (chạy ngầm, không có tab riêng) =================
@@ -5663,9 +5662,9 @@
   /* ---------------- init ---------------- */
   setTab("returns");
   initConn();
-  /* 8. NHẬP HÀNG: file riêng nhap-hang.js; thiếu file thì các tab khác vẫn chạy bình thường */
-  if(window.NhapHang) NhapHang.init({ state:state, sbUrl:sbUrl, sbHeaders:sbHeaders, escapeHtml:escapeHtml, showToast:showToast,
-    dateStr:dateStr, todayStr:todayStr, fmtDate:fmtDate, fmtDayShort:fmtDayShort, fmtTime:fmtTime });
+  if(window.DonTon) DonTon.init({ state:state, sbGet:sbGet, sbUrl:sbUrl, sbHeaders:sbHeaders, escapeHtml:escapeHtml, showToast:showToast, normalizeScanCode:normalizeScanCode,
+    dateStr:dateStr, todayStr:todayStr, fmtDayShort:fmtDayShort, fmtTime:fmtTime, sfxOk:sfxOk, sfxErr:sfxErr, sfxDup:sfxDupOnce, promptPickStaff:promptPickStaff, openScanner:openScanner,
+    T_OUTBOUND:T_OUTBOUND, T_RETURNS:T_RETURNS, T_UNPACKED:T_UNPACKED });
 })();
 </script>
 </body>
