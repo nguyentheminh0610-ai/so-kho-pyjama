@@ -1144,7 +1144,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 o (thêm tab Nhập hàng, tab Đơn tồn)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 p (đơn trùng: 2 tiếng tít + giọng đọc "Trùng", bỏ còi hú)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223n"></script>
@@ -2723,7 +2723,7 @@
      đi theo shipper. Trước đây quét trùng chỉ hiện dòng chữ vàng 5 giây, bạn kho quét liên tục không nhìn
      màn hình nên không thấy. Giờ:
        - Âm thanh phát từ SỔ KHO (loa máy đang mở sổ), không phải máy quét: "tít" ngắn = tích được,
-         còi hú lặp lại = TRÙNG, 2 tiếng trầm = mã lỗi. Nên tắt/vặn nhỏ tiếng của máy quét để chỉ nghe sổ.
+         2 tiếng tít + giọng đọc "Trùng" (1 lần, chốt 23/12/2026) = TRÙNG, 2 tiếng trầm = mã lỗi. Nên tắt/vặn nhỏ tiếng của máy quét để chỉ nghe sổ.
        - Trùng: màn hình đỏ toàn trang, KHOÁ quét (mọi phím, kể cả Enter của máy quét, đều bị nuốt) cho tới
          khi bạn kho bấm/chạm nút bằng tay. Bạn kho tự mở được (chốt: không bắt quản lý), vì có danh sách để soát.
        - Mỗi lần quét trùng ghi 1 dòng vào warehouse_outbound_dup_log (SQL: sokho-luong-moi/06-don-tich-trung.sql),
@@ -2753,10 +2753,28 @@
   }
   function sfxOk(){ sfxTone(1568, 0, 0.09, "sine", 0.35); }
   function sfxErr(){ sfxTone(330, 0, 0.16, "square", 0.4); sfxTone(330, 0.22, 0.16, "square", 0.4); }
-  function sfxDupOnce(){ for(var i=0; i<6; i++){ sfxTone(i%2 ? 620 : 1250, i*0.28, 0.26, "sawtooth", 0.9); } }
-  var dupAlarmTimer = null;
-  function dupAlarmStart(){ dupAlarmStop(); sfxDupOnce(); dupAlarmTimer = setInterval(sfxDupOnce, 2400); }
-  function dupAlarmStop(){ if(dupAlarmTimer){ clearInterval(dupAlarmTimer); dupAlarmTimer = null; } }
+  /* Chủ shop chốt 23/12/2026: bỏ còi hú lặp lại (quá dài, ồn), thay bằng 1 lần: 2 tiếng "tít" ngắn rồi giọng đọc "Trùng".
+     Máy không có giọng tiếng Việt thì chỉ còn 2 tiếng tít. Màn đỏ + khoá quét giữ nguyên. */
+  function sfxVoiceVi(){
+    try {
+      var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      for(var i=0; i<vs.length; i++){ if(/^vi([-_]|$)/i.test(vs[i].lang || "")) return vs[i]; }
+    } catch(e){}
+    return null;
+  }
+  try { if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function(){ speechSynthesis.getVoices(); }; } } catch(e){}
+  function sfxDupOnce(){
+    sfxTone(1250, 0, 0.12, "square", 0.8); sfxTone(1250, 0.18, 0.12, "square", 0.8);
+    var v = sfxVoiceVi(); if(!v) return;
+    try {
+      var u = new SpeechSynthesisUtterance("Trùng");
+      u.voice = v; u.lang = v.lang; u.rate = 1.1; u.volume = 1;
+      speechSynthesis.cancel();
+      setTimeout(function(){ try { speechSynthesis.speak(u); } catch(e){} }, 320);
+    } catch(e){}
+  }
+  function dupAlarmStart(){ sfxDupOnce(); }
+  function dupAlarmStop(){ try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 
   var dupLocked = false, dupLockAt = 0;
   // Khoá: nuốt mọi phím khi màn hình đỏ đang bật (máy quét gõ mã + Enter sẽ không lọt xuống ô quét, cũng không "bấm" được nút).
