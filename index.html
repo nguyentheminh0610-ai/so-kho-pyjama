@@ -255,6 +255,10 @@
   .live-cells{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   @media (max-width:900px){ .live-cells{ grid-template-columns:repeat(2,1fr); gap:7px; } }
   .live-cell .s{ display:block; font-size:11.5px; color:var(--ink-3); }
+  .notice-han{ display:inline-block; font-size:11.5px; font-weight:700; border-radius:5px; padding:1px 7px; margin-left:6px; background:var(--surface-3); color:var(--ink-2); white-space:nowrap; }
+  .notice-han.ok{ background:var(--good-soft); color:var(--good-ink); }
+  .notice-han.nay{ background:var(--warn-soft); color:var(--warn-ink); border:1px solid var(--warn); }
+  .notice-han.tre{ background:var(--crit-soft); color:var(--crit-ink); border:1px solid var(--crit); }
   /* HÀNG VỀ KHO (chủ shop chốt 22/12/2026): gộp khung "Nhặt lại" + thẻ "Hoàn về chưa nhận", 2 cột TikTok | Shopee */
   .hvk{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:10px 12px; margin:0 0 12px; }
   .hvk-head{ display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; margin-bottom:8px; }
@@ -1129,7 +1133,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 k (điểm trễ từ 1/2027: trễ từ 1 ngày và đơn gửi bù tính 2 điểm)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 l (đơn hoả tốc khớp mã đơn hàng, loại đơn huỷ đã về kho, nhãn hạn đơn gửi bù)</span></p>
 </div>
 
 <script>
@@ -1810,10 +1814,10 @@
   function hvkRender(){
     var g = liveState.groups, nhat = g ? g.nhat : [], feed = hvkState.feed || [], maHuy = {};
     if(!g && !hvkState.feed) return;
-    nhat.forEach(function(o){ maHuy[o.mvd] = true; });
+    nhat.forEach(function(o){ maHuy[o.mq] = true; maHuy[o.mvd] = true; });
     /* đơn huỷ trước giao đôi khi cũng có phiếu trả trên Sapo -> chỉ hiện 1 dòng, nhãn "Huỷ trước giao" */
     var items = feed.filter(function(o){ return !o.cands.some(function(c){ return maHuy[c]; }); })
-      .concat(nhat.map(function(o){ return { san:o.san, loai:"huy", ma:o.mvd, don:o.ma, ve:o.huy_luc, gio:"", tre:hvkTre(o.huy_luc), quet:null }; }));
+      .concat(nhat.map(function(o){ return { san:o.san, loai:"huy", ma:o.mq, don:o.ma, ve:o.huy_luc, gio:"", tre:hvkTre(o.huy_luc), quet:null }; }));
     items.forEach(function(o){ o.nhom = hvkNhom(o.tre); });
     items.sort(function(a, b){ return (a.quet ? 1 : 0) - (b.quet ? 1 : 0) || a.tre - b.tre || (new Date(b.ve).getTime() - new Date(a.ve).getTime()); });
     var board = $("hvk-board"), cols = $("hvk-cols"), top = {};
@@ -1864,7 +1868,7 @@
   var LIVE_TT_HUY = "Huỷ trước khi giao"; // trùng TT_HUY trong tools/sync_live_orders.py
   var liveState = { groups:null, quet:null, open:"", seq:0, huyMa:{}, tich:{} };
   function liveNhatLai(huy, ticked, hoan){ /* hàm thuần: đơn huỷ đã tích đi mà chưa quét hoàn */
-    return huy.filter(function(o){ return o.mvd && ticked[o.mvd] && !hoan[o.mvd]; });
+    return huy.filter(function(o){ return o.mvd && ticked[o.mq] && !hoan[o.mq]; });
   }
   function returnPill(e){ /* pill cột LOẠI của đơn hoàn */
     var h = e.order_status === LIVE_TT_HUY;
@@ -1873,7 +1877,7 @@
   function liveSplit(don, ticked){ /* hàm thuần, thử riêng được */
     var g = { chua:[], da:[], cho:[] };
     don.forEach(function(o){
-      if(o.mvd && ticked[o.mvd]) g.cho.push(o); else if(o.xu_ly) g.da.push(o); else g.chua.push(o);
+      if(o.mq && ticked[o.mq]) g.cho.push(o); else if(o.xu_ly) g.da.push(o); else g.chua.push(o);
     });
     return g;
   }
@@ -1883,7 +1887,11 @@
     sbGet(T_LIVE + "?id=eq.1&select=quet_luc,don,huy").then(function(rows){
       if(!rows || !rows.length) return null;
       var don = rows[0].don || [], huy = rows[0].huy || [];
-      var ma = function(l){ return l.map(function(o){ return o.mvd; }).filter(Boolean); };
+      /* MÃ QUÉT của đơn (chủ shop chốt 22/12/2026): phiếu HOẢ TỐC quét ra MÃ ĐƠN HÀNG chứ không ra mã vận đơn,
+         nên đơn hoả tốc khớp "Tích đơn đi" / "Tích đơn hoàn" bằng mã đơn hàng; đơn thường vẫn khớp bằng mã vận đơn
+         (không khớp cả 2 cho đơn thường: quét nhầm mã đơn trên phiếu thường thì phải lộ ra, không được giấu). */
+      don.concat(huy).forEach(function(o){ o.mq = o.hoa_toc ? String(o.ma || "").toUpperCase() : o.mvd; });
+      var ma = function(l){ return l.map(function(o){ return o.mq; }).filter(Boolean); };
       var tra = function(table, codes){ /* {mã: true} những mã có trong bảng */
         var jobs = [];
         for(var i = 0; i < codes.length; i += 80) jobs.push(sbGet(table + "?code=" + encodeURIComponent(lateInList(codes.slice(i, i + 80))) + "&select=code"));
@@ -1897,9 +1905,14 @@
         var g = liveSplit(don, m[0]), qua = new Date(); qua.setDate(qua.getDate() - 1);
         /* Chủ shop định nghĩa lại 22/12/2026: "huỷ trước giao" = đơn CÓ mã vận đơn + kho ĐÃ TÍCH ĐI + khách huỷ khi hãng chưa lấy.
            Có mã vận đơn mà chưa tích đi thì chỉ là "đơn chưa đóng" (bỏ phiếu). Chưa có mã vận đơn thì không tính. */
-        var ngay = function(d, tich){ return huy.filter(function(o){ return o.mvd && !!m[0][o.mvd] === tich && dateStr(new Date(o.huy_luc)) === d; }); };
-        g.huy = ngay(todayStr(), true); g.huyQua = ngay(dateStr(qua), true); g.huyChua = ngay(todayStr(), false); g.nhat = liveNhatLai(huy, m[0], m[1]);
-        var huyMa = {}; huy.forEach(function(o){ if(o.mvd) huyMa[o.mvd] = o; });
+        var ngay = function(d, tich){ return huy.filter(function(o){ return o.mvd && !!m[0][o.mq] === tich && dateStr(new Date(o.huy_luc)) === d; }); };
+        /* Chủ shop chốt tối 22/12/2026: kiện huỷ ĐÃ quét "Tích đơn hoàn" (đã nằm trong kho) thì loại khỏi ô này,
+           chỉ còn kiện phải đi nhặt lại; số đã về ghi ở dòng phụ. (Vd 862986861956: tích hoàn 20/12, 22/12 sàn mới báo huỷ.) */
+        var chuaVe = function(o){ return !m[1][o.mq]; };
+        var nay = ngay(todayStr(), true);
+        g.huy = nay.filter(chuaVe); g.huyVe = nay.length - g.huy.length;
+        g.huyQua = ngay(dateStr(qua), true).filter(chuaVe); g.huyChua = ngay(todayStr(), false); g.nhat = liveNhatLai(huy, m[0], m[1]);
+        var huyMa = {}; huy.forEach(function(o){ if(o.mq) huyMa[o.mq] = o; });
         return { quet:new Date(rows[0].quet_luc), groups:g, huyMa:huyMa, tich:m[0] };
       });
     }).then(function(d){
@@ -1919,7 +1932,7 @@
         '<span class="t">' + c[1] + '</span><span class="v"><b>' + l.length + '</b>' +
         '<span class="live-san"><i class="live-dot shopee"></i>Shopee ' + liveSan(l, "shopee") + '</span>' +
         '<span class="live-san"><i class="live-dot"></i>TikTok ' + liveSan(l, "tiktok") + '</span></span>' +
-        (c[0] === "huy" ? '<span class="s">Huỷ khi chưa đóng: ' + g.huyChua.length + ' · Hôm qua: ' + g.huyQua.length + '</span>' : c[0] === "cho" ? '<span class="s">Kho đã tích, hãng chưa lấy</span>' : "") + '</button>';
+        (c[0] === "huy" ? '<span class="s">Đã về kho: ' + g.huyVe + ' · Chưa đóng: ' + g.huyChua.length + ' · Hôm qua: ' + g.huyQua.length + '</span>' : c[0] === "cho" ? '<span class="s">Kho đã tích, hãng chưa lấy</span>' : "") + '</button>';
     }).join("");
     try { hvkRender(); } catch(e){ console.error(e); } /* đơn huỷ đã tích đi nằm trong thẻ "Hàng về kho" */
     var q = liveState.quet, nowD = new Date(), h = nowD.getHours();
@@ -1931,10 +1944,10 @@
     box.hidden = !liveState.open;
     var top = box.scrollTop;
     box.innerHTML = !list.length ? '<div class="empty-state">Không có đơn nào.</div>' : list.map(function(o){
-      var code = o.mvd || o.ma, tao = new Date(o.tao), huy = o.huy_luc ? new Date(o.huy_luc) : null, tre = huy ? 0 : lateDays(o.han);
+      var code = o.hoa_toc ? o.ma : (o.mvd || o.ma), tao = new Date(o.tao), huy = o.huy_luc ? new Date(o.huy_luc) : null, tre = huy ? 0 : lateDays(o.han);
       return '<div class="late-row"><div><div class="code" data-copy="' + escapeHtml(code) + '" title="Bấm để copy">' + escapeHtml(code) + '</div>' +
-        '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san) + ' · đặt ' + fmtTime(tao) + " " + fmtDayShort(dateStr(tao)) + (o.mvd ? " · đơn " + escapeHtml(o.ma) : "") + '</div></div>' +
-        '<div class="days' + (tre && !o.hoa_toc ? "" : " ok") + '">' + (huy ? (liveState.tich[o.mvd] ? "Huỷ " + fmtTime(huy) : "Chưa đóng, bỏ phiếu") : o.hoa_toc ? "Hoả tốc" : tre ? "Trễ " + tre + " ngày" : "") + '</div></div>';
+        '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san) + ' · đặt ' + fmtTime(tao) + " " + fmtDayShort(dateStr(tao)) + (o.hoa_toc ? (o.mvd ? " · mã VĐ " + escapeHtml(o.mvd) : "") : o.mvd ? " · đơn " + escapeHtml(o.ma) : "") + '</div></div>' +
+        '<div class="days' + (tre && !o.hoa_toc ? "" : " ok") + '">' + (huy ? (liveState.tich[o.mq] ? "Huỷ " + fmtTime(huy) : "Chưa đóng, bỏ phiếu") : o.hoa_toc ? "Hoả tốc" : tre ? "Trễ " + tre + " ngày" : "") + '</div></div>';
     }).join("");
     box.scrollTop = top;
   }
@@ -2117,6 +2130,13 @@
   function loadNotices(){
     if(!state.connected) return;
     sbGet(T_NOTICES+"?done=eq.false&order=created_at.desc&select=*").then(function(rows){
+      var bu = rows.filter(function(n){ return n.category === "gui_don_bu" && n.order_code; }).map(function(n){ return String(n.order_code).trim().toUpperCase(); });
+      return (bu.length ? sbGet(T_OUTBOUND + "?code=" + encodeURIComponent(lateInList(bu)) + "&select=code").catch(function(){ return []; }) : Promise.resolve([])).then(function(tich){
+        var da = {}; (tich || []).forEach(function(r){ da[String(r.code).toUpperCase()] = true; });
+        rows.forEach(function(n){ n._tich = !!(n.order_code && da[String(n.order_code).trim().toUpperCase()]); });
+        return rows;
+      });
+    }).then(function(rows){
       noticesCache = rows;
       renderNotices(rows);
       var overlay = $("notice-popup-overlay");
@@ -2135,13 +2155,28 @@
     parts.push(n.content);
     return parts.map(escapeHtml).join(" - ");
   }
+  /* ĐƠN GỬI BÙ CÓ HẠN (chủ shop chốt 22/12/2026): việc lên sổ trước 16:00 phải TÍCH ĐƠN ĐI trong ngày, từ 16:00 thì hạn hôm sau
+     (Chủ nhật dời sang thứ 2). Căn cứ là mã SPX đã có trong "Tích đơn đi", KHÔNG phải nút "Đã xong".
+     Điểm trễ tính vào tỉ lệ 16h của SHOPEE (job 20:00 tools/sync_cutoff_daily.py, áp dụng từ 1/1/2027). */
+  function noticeHan(n){
+    var t = new Date(n.created_at), h = new Date(t.getFullYear(), t.getMonth(), t.getDate() + (t.getHours() < 16 ? 0 : 1));
+    while(h.getDay() === 0) h.setDate(h.getDate() + 1);
+    return dateStr(h);
+  }
+  function noticeHanHtml(n){
+    if(n.category !== "gui_don_bu" || !n.order_code || !n.created_at) return "";
+    if(n._tich) return ' <span class="notice-han ok">Đã tích đi</span>';
+    var han = noticeHan(n), tre = lateDays(han);
+    if(han > todayStr()) return ' <span class="notice-han">Hạn ' + fmtDayShort(han) + '</span>';
+    return tre > 0 ? ' <span class="notice-han tre">Trễ ' + tre + ' ngày, chưa tích đi</span>' : ' <span class="notice-han nay">Hạn hôm nay, chưa tích đi</span>';
+  }
   function noticeItemHtml(n){
     var actions = "";
     if(n.link_url) actions += '<a class="btn ghost small" href="'+escapeHtml(n.link_url)+'" target="_blank" rel="noopener" style="width:auto;">Mở link đơn hàng</a>';
     if(n.pdf_path) actions += '<a class="btn ghost small" href="'+noticePdfUrl(n.pdf_path)+'" target="_blank" rel="noopener" style="width:auto;">PDF</a>';
     actions += '<button type="button" class="btn small notice-done-btn" data-id="'+n.id+'" style="width:auto;">Đã xong</button>';
     return '<div class="notice-item" data-id="'+n.id+'">' +
-      '<p class="notice-content">'+noticeDisplayLine(n)+'</p>' +
+      '<p class="notice-content">'+noticeDisplayLine(n)+noticeHanHtml(n)+'</p>' +
       '<div class="notice-actions">'+actions+'</div>' +
     '</div>';
   }
