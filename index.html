@@ -223,7 +223,15 @@
   /* CẢNH BÁO ĐƠN TRỄ (25/11/2026) */
   /* ĐƠN TRÊN SÀN (19/12/2026) */
   .live-board{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:10px 12px; margin:0 0 12px; }
-  .live-cells{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .live-cells{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:640px){ .live-cells{ grid-template-columns:1fr; gap:7px; } }
+  .live-cell .s{ display:block; font-size:11.5px; color:var(--ink-3); }
+  .live-pick{ background:var(--crit-soft); color:var(--crit-ink); border:2px solid var(--crit); border-radius:10px; padding:9px 12px; margin:0 0 10px; }
+  .live-pick > b{ font-size:15.5px; }
+  .live-pick p{ font-size:12.5px; margin:2px 0 6px; }
+  .live-pick-list{ max-height:170px; overflow:auto; padding-right:10px; }
+  .live-pick .late-row .meta{ color:inherit; opacity:.85; }
+  .live-pick .late-row .days{ color:inherit; }
   .live-cell{ font:inherit; color:inherit; text-align:left; background:var(--surface-2); border:1px solid var(--border-soft); border-radius:10px; padding:9px 12px; cursor:pointer; min-width:0; }
   .live-cell.on{ border-color:var(--accent); }
   .live-cell .t{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-2); }
@@ -236,7 +244,7 @@
   .live-foot .stale{ color:#c62a2f; font-weight:600; }
   .live-foot button{ font:inherit; color:var(--ink-2); text-decoration:underline; background:none; border:0; padding:0; cursor:pointer; }
   .live-foot a{ color:var(--accent); font-weight:600; }
-  .live-list{ max-height:260px; overflow:auto; margin-top:8px; }
+  .live-list{ max-height:260px; overflow:auto; margin-top:8px; padding-right:10px; }
   .live-list .late-row .days.ok{ color:var(--ink-3); font-weight:500; }
   .late-total{ display:flex; align-items:center; gap:8px; font-size:14.5px; font-weight:700; color:#c62a2f; margin:0; }
   .late-updated{ font-size:11.5px; color:var(--ink-3); margin:2px 0 8px; }
@@ -520,6 +528,8 @@
 
   <!-- ĐƠN TRÊN SÀN (anh Minh chốt 19/12/2026): số đơn 2 sàn chưa giao, đã trừ đơn kho tích đi. Hiện ở mọi tab. -->
   <div class="live-board" id="live-board" hidden>
+    <!-- Đơn khách huỷ mà kho đã tích đi (anh Minh chốt 22/12/2026): nhặt lại kiện; quét Tích đơn hoàn là tự hết -->
+    <div class="live-pick" id="live-pick" role="alert" hidden></div>
     <div class="live-cells" id="live-cells"></div>
     <div class="live-list" id="live-list" hidden></div>
     <div class="live-foot"><span id="live-updated"></span><button type="button" id="live-wait" data-live="cho" hidden></button><a href="quy-trinh-kho.html" target="_blank" rel="noopener">📋 Quy trình đơn tồn</a></div>
@@ -1073,7 +1083,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 c (còi + màn đỏ khi quét đơn trùng)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 d (đơn huỷ trước khi giao: số đơn + nhặt lại kiện)</span></p>
 </div>
 
 <script>
@@ -1099,7 +1109,7 @@
   var T_UNPACKED = "warehouse_unpacked_log"; // đơn đã in nhưng chưa đóng được trong ngày (thiếu hàng, lỗi hàng…)
   var T_LATE = "warehouse_late_orders"; // CẢNH BÁO ĐƠN TRỄ: job 20:00 trên PC (tools/sync_late_orders.py) ghi vào
   var T_LATE_ACK = "warehouse_late_ack"; // ai đã xem danh sách đơn trễ đầu ca
-  var T_LIVE = "warehouse_live_orders"; // ĐƠN TRÊN SÀN: job 15 phút/lần trên PC (tools/sync_live_orders.py) ghi đè 1 dòng
+  var T_LIVE = "warehouse_live_orders"; // ĐƠN TRÊN SÀN: job 5 phút/lần trên PC (tools/sync_live_orders.py) ghi đè 1 dòng
 
   var PLATFORMS = { tiktok: "TikTok Shop", shopee: "Shopee" };
   var PLATFORM_TO_SANPHAM = { tiktok: "TikTok", shopee: "Shopee" }; // giá trị field `sanPham` trong hoanVeKhoDetail
@@ -1792,12 +1802,22 @@
   });
 
   /* ---------------- ĐƠN TRÊN SÀN (chốt 19/12/2026) ----------------
-     Bảng warehouse_live_orders có đúng 1 dòng = danh sách đơn 2 sàn hãng chưa lấy, job 15 phút/lần ghi đè (8h-20h).
+     Bảng warehouse_live_orders có đúng 1 dòng = danh sách đơn 2 sàn hãng chưa lấy, job 5 phút/lần ghi đè (8h sáng - 2h đêm).
+     Cột huy = đơn huỷ mà hãng chưa lấy (chốt 22/12/2026). Huỷ + đã tích đi + chưa quét Tích đơn hoàn -> khung đỏ
+     "nhặt lại". Quét kiện đó vào Tích đơn hoàn -> tự ghi loại Huỷ + trạng thái "Huỷ trước khi giao".
      Trừ đơn đã tích đi theo MÃ VẬN ĐƠN, không trừ theo con số: đơn vừa tích vừa được sàn cập nhật "đã lấy" thì
      mã đó chỉ biến mất 1 lần, không thể trừ 2 lần. Đơn đã tích mà sàn chưa báo lấy -> dòng "Đã tích, hãng chưa lấy"
      để kiện bỏ sót không bị giấu mất. Bảng chưa có / lỗi mạng -> giữ số cũ, không chặn ai. */
-  var LIVE_STALE_MIN = 40; // quá 40 phút trong giờ 8h-20h chưa có số mới = job hỏng 2 lượt liền
-  var liveState = { groups:null, quet:null, open:"", seq:0 };
+  var LIVE_STALE_MIN = 20; // quá 20 phút trong giờ 8h-2h đêm chưa có số mới = job hỏng 3 lượt liền
+  var LIVE_TT_HUY = "Huỷ trước khi giao"; // trùng TT_HUY trong tools/sync_live_orders.py
+  var liveState = { groups:null, quet:null, open:"", seq:0, huyMa:{} };
+  function liveNhatLai(huy, ticked, hoan){ /* hàm thuần: đơn huỷ đã tích đi mà chưa quét hoàn */
+    return huy.filter(function(o){ return o.mvd && ticked[o.mvd] && !hoan[o.mvd]; });
+  }
+  function returnPill(e){ /* pill cột LOẠI của đơn hoàn */
+    var h = e.order_status === LIVE_TT_HUY;
+    return '<span class="pill pill-'+(h ? "boom" : (e.return_type||"doi_tra"))+'">'+(h ? LIVE_TT_HUY : (RTYPE_LABELS[e.return_type]||"—"))+'</span>';
+  }
   function liveSplit(don, ticked){ /* hàm thuần, thử riêng được */
     var g = { chua:[], da:[], cho:[] };
     don.forEach(function(o){
@@ -1808,18 +1828,29 @@
   function loadLiveOrders(){
     if(!state.connected) return;
     var seq = ++liveState.seq; // lượt cũ trả về muộn thì bỏ, không đè số mới
-    sbGet(T_LIVE + "?id=eq.1&select=quet_luc,don").then(function(rows){
+    sbGet(T_LIVE + "?id=eq.1&select=quet_luc,don,huy").then(function(rows){
       if(!rows || !rows.length) return null;
-      var don = rows[0].don || [], codes = don.map(function(o){ return o.mvd; }).filter(Boolean), jobs = [];
-      for(var i = 0; i < codes.length; i += 80) jobs.push(sbGet(T_OUTBOUND + "?code=" + encodeURIComponent(lateInList(codes.slice(i, i + 80))) + "&select=code"));
-      return Promise.all(jobs).then(function(res){
-        var ticked = {};
-        res.forEach(function(rs){ (rs || []).forEach(function(r){ ticked[String(r.code).toUpperCase()] = true; }); });
-        return { quet:new Date(rows[0].quet_luc), groups:liveSplit(don, ticked) };
+      var don = rows[0].don || [], huy = rows[0].huy || [];
+      var ma = function(l){ return l.map(function(o){ return o.mvd; }).filter(Boolean); };
+      var tra = function(table, codes){ /* {mã: true} những mã có trong bảng */
+        var jobs = [];
+        for(var i = 0; i < codes.length; i += 80) jobs.push(sbGet(table + "?code=" + encodeURIComponent(lateInList(codes.slice(i, i + 80))) + "&select=code"));
+        return Promise.all(jobs).then(function(res){
+          var m = {};
+          res.forEach(function(rs){ (rs || []).forEach(function(r){ m[String(r.code).toUpperCase()] = true; }); });
+          return m;
+        });
+      };
+      return Promise.all([tra(T_OUTBOUND, ma(don).concat(ma(huy))), tra(T_RETURNS, ma(huy))]).then(function(m){
+        var g = liveSplit(don, m[0]), qua = new Date(); qua.setDate(qua.getDate() - 1);
+        var ngay = function(d){ return huy.filter(function(o){ return dateStr(new Date(o.huy_luc)) === d; }); };
+        g.huy = ngay(todayStr()); g.huyQua = ngay(dateStr(qua)); g.nhat = liveNhatLai(huy, m[0], m[1]);
+        var huyMa = {}; huy.forEach(function(o){ if(o.mvd) huyMa[o.mvd] = o; });
+        return { quet:new Date(rows[0].quet_luc), groups:g, huyMa:huyMa };
       });
     }).then(function(d){
       if(!d || seq !== liveState.seq) return;
-      liveState.quet = d.quet; liveState.groups = d.groups;
+      liveState.quet = d.quet; liveState.groups = d.groups; liveState.huyMa = d.huyMa;
       renderLive();
     }).catch(function(err){ console.error("load live orders error", err); if(liveState.groups) renderLive(); });
   }
@@ -1827,17 +1858,30 @@
   function renderLive(){
     var g = liveState.groups;
     $("live-board").hidden = false;
-    $("live-cells").innerHTML = [["chua","Chưa xử lý"],["da","Đã xử lý, chưa đóng"]].map(function(c){
+    $("live-cells").innerHTML = [["chua","Chưa xử lý"],["da","Đã xử lý, chưa đóng"],["huy","Huỷ trước khi giao hôm nay"]].map(function(c){
       var l = g[c[0]];
       return '<button type="button" class="live-cell' + (liveState.open === c[0] ? " on" : "") + '" data-live="' + c[0] + '" aria-expanded="' + (liveState.open === c[0]) + '">' +
         '<span class="t">' + c[1] + '</span><span class="v"><b>' + l.length + '</b>' +
         '<span class="live-san"><i class="live-dot shopee"></i>Shopee ' + liveSan(l, "shopee") + '</span>' +
-        '<span class="live-san"><i class="live-dot"></i>TikTok ' + liveSan(l, "tiktok") + '</span></span></button>';
+        '<span class="live-san"><i class="live-dot"></i>TikTok ' + liveSan(l, "tiktok") + '</span></span>' +
+        (c[0] === "huy" ? '<span class="s">Đã in phiếu: ' + l.filter(function(o){ return o.mvd; }).length + ' · Hôm qua huỷ: ' + g.huyQua.length + '</span>' : "") + '</button>';
     }).join("");
+    var pick = $("live-pick"), pl = pick.querySelector(".live-pick-list"), pTop = pl ? pl.scrollTop : 0;
+    pick.hidden = !g.nhat.length;
+    pick.innerHTML = !g.nhat.length ? "" : '<b>🛑 Nhặt lại ' + g.nhat.length + ' kiện: khách đã huỷ</b>' +
+      '<p>Kho đã tích đi nhưng hãng chưa lấy. Tìm kiện, <b>không giao shipper</b>. Quét kiện vào “Tích đơn hoàn” là tự hết.</p><div class="live-pick-list">' +
+      g.nhat.map(function(o){
+        var h = new Date(o.huy_luc);
+        return '<div class="late-row"><div><div class="code" data-copy="' + escapeHtml(o.mvd) + '" title="Bấm để copy">' + escapeHtml(o.mvd) + '</div>' +
+          '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san) + ' · đơn ' + escapeHtml(o.ma) + '</div></div>' +
+          '<div class="days">Huỷ ' + fmtTime(h) + " " + fmtDayShort(dateStr(h)) + '</div></div>';
+      }).join("") + '</div>';
+    if(g.nhat.length) pick.querySelector(".live-pick-list").scrollTop = pTop;
     var w = $("live-wait");
     w.hidden = !g.cho.length;
     w.textContent = "Đã tích, hãng chưa lấy: " + g.cho.length + " đơn";
-    var q = liveState.quet, h = new Date().getHours(), stale = h >= 8 && h < 20 && (Date.now() - q.getTime()) > LIVE_STALE_MIN * 60000 && !(h === 8 && new Date().getMinutes() < LIVE_STALE_MIN);
+    var q = liveState.quet, nowD = new Date(), h = nowD.getHours();
+    var stale = (h >= 8 || h < 2) && (nowD.getTime() - q.getTime()) > LIVE_STALE_MIN * 60000 && !(h === 8 && nowD.getMinutes() < LIVE_STALE_MIN);
     var upd = $("live-updated");
     upd.className = stale ? "stale" : "";
     upd.textContent = "Cập nhật " + fmtTime(q) + (dateStr(q) === todayStr() ? "" : " ngày " + fmtDayShort(dateStr(q))) + (stale ? " — số liệu cũ, xem trên sàn" : "");
@@ -1845,10 +1889,10 @@
     box.hidden = !liveState.open;
     var top = box.scrollTop;
     box.innerHTML = !list.length ? '<div class="empty-state">Không có đơn nào.</div>' : list.map(function(o){
-      var code = o.mvd || o.ma, tao = new Date(o.tao), tre = lateDays(o.han);
+      var code = o.mvd || o.ma, tao = new Date(o.tao), huy = o.huy_luc ? new Date(o.huy_luc) : null, tre = huy ? 0 : lateDays(o.han);
       return '<div class="late-row"><div><div class="code" data-copy="' + escapeHtml(code) + '" title="Bấm để copy">' + escapeHtml(code) + '</div>' +
         '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san) + ' · đặt ' + fmtTime(tao) + " " + fmtDayShort(dateStr(tao)) + (o.mvd ? " · đơn " + escapeHtml(o.ma) : "") + '</div></div>' +
-        '<div class="days' + (tre && !o.hoa_toc ? "" : " ok") + '">' + (o.hoa_toc ? "Hoả tốc" : tre ? "Trễ " + tre + " ngày" : "") + '</div></div>';
+        '<div class="days' + (tre && !o.hoa_toc ? "" : " ok") + '">' + (huy ? "Huỷ " + fmtTime(huy) : o.hoa_toc ? "Hoả tốc" : tre ? "Trễ " + tre + " ngày" : "") + '</div></div>';
     }).join("");
     box.scrollTop = top;
   }
@@ -2343,7 +2387,7 @@
     return '<tr data-code="'+escapeHtml(e.code)+'">' +
       '<td class="mono">'+escapeHtml(e.code)+'</td>' +
       '<td><span class="pill pill-'+e.platform+'">'+PLATFORMS[e.platform]+'</span></td>' +
-      '<td><span class="pill pill-'+(e.return_type||"doi_tra")+'">'+(RTYPE_LABELS[e.return_type]||"—")+'</span></td>' +
+      '<td>'+returnPill(e)+'</td>' +
       '<td>'+problem+'</td>' +
       '<td>'+escapeHtml(e.staff||"—")+'</td>' +
       '<td class="tabular">'+fmtTime(e.scanned_at)+'</td>' +
@@ -2476,13 +2520,17 @@
     if(!platform){ showToast("returns-toast","err","Chưa nhận diện được sàn qua mã này — kiểm tra lại mã vận đơn."); return; }
 
     $("returns-submit").disabled = true;
-    insertRow(T_RETURNS, {
+    var laHuy = !!liveState.huyMa[code.toUpperCase()]; // khách huỷ trước khi giao -> tự ghi đúng loại, bạn kho không phải chọn
+    if(laHuy && !hasProblem) rtype = "boom";
+    var retRow = {
       code: code, platform: platform, staff: state.staffName, scan_date: todayStr(),
       return_type: rtype,
       has_problem: hasProblem, problem_type: hasProblem ? problemType : null,
       note: "",
       complaint_status: hasProblem ? "pending" : "none"
-    }).then(function(res){
+    };
+    if(laHuy) retRow.order_status = LIVE_TT_HUY;
+    insertRow(T_RETURNS, retRow).then(function(res){
       $("returns-submit").disabled = false;
       if(res.dup){
         showToast("returns-toast","dup","Mã "+code+" đã được tích rồi (trùng mã vận đơn) — xem dòng vàng bên bảng.");
@@ -2490,8 +2538,9 @@
         returnsDupNote(code, platform); // CÁCH MỚI (tạm thời): báo "đã quét lúc… bởi…" + ghi log trùng
         loadReturnsToday();
       } else {
-        showToast("returns-toast","ok","Đã tích đơn hoàn "+code+" — "+RTYPE_LABELS[rtype]+".");
+        showToast("returns-toast","ok","Đã tích đơn hoàn "+code+" — "+(laHuy ? LIVE_TT_HUY : RTYPE_LABELS[rtype])+".");
         loadReturnsToday();
+        loadLiveOrders(); // bỏ ngay khỏi khung "nhặt lại"
         loadReturnAlerts();
       }
       codeInput.value = "";
@@ -2719,8 +2768,13 @@
         showDupLock(code);                      // ĐƠN TÍCH TRÙNG: còi + màn hình đỏ khoá quét
         recordOutboundDup(code, platform, staff); // ghi sổ đơn trùng (mục 4. Danh sách)
       } else {
-        sfxOk();
-        showToast("outbound-toast","ok","Đã tích đơn gửi đi "+code+".");
+        if(liveState.huyMa[code.toUpperCase()]){ // khách đã huỷ từ trước mà kho vẫn đóng -> báo ngay lúc quét (22/12/2026)
+          sfxDupOnce();
+          showToast("outbound-toast","err","KHÁCH ĐÃ HUỶ đơn "+code+" — nhấc kiện này ra, không giao shipper, rồi quét vào Tích đơn hoàn.");
+        } else {
+          sfxOk();
+          showToast("outbound-toast","ok","Đã tích đơn gửi đi "+code+".");
+        }
         // cập nhật cache ngay (không đợi reload) để lần quét tiếp theo vẫn so được với mã vừa lưu.
         outboundTodayCache.unshift({ code: code, platform: platform, staff: staff, co_staff: coStaff || null, scan_date: todayStr(), scanned_at: new Date().toISOString() });
       }
@@ -4553,7 +4607,7 @@
         '<span class="lcode mono">'+escapeHtml(e.code)+'</span>' +
         '<span class="lmeta">' +
           '<span class="pill pill-'+e.platform+'">'+PLATFORMS[e.platform]+'</span>' +
-          '<span class="pill pill-'+(e.return_type||"doi_tra")+'">'+(RTYPE_LABELS[e.return_type]||"—")+'</span>' +
+          returnPill(e) +
           '<span style="color:var(--ink-3);">'+fmtDate(e.scan_date)+'</span>' +
         '</span></div>';
     }).join("") + '<button type="button" class="btn ghost small" id="dash-surplus-jump" style="margin-top:10px;">Xem &amp; sửa ở mục 4. Danh sách →</button>';
