@@ -223,8 +223,8 @@
   /* CẢNH BÁO ĐƠN TRỄ (25/11/2026) */
   /* ĐƠN TRÊN SÀN (19/12/2026) */
   .live-board{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:10px 12px; margin:0 0 12px; }
-  .live-cells{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  @media (max-width:640px){ .live-cells{ grid-template-columns:1fr; gap:7px; } }
+  .live-cells{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  @media (max-width:900px){ .live-cells{ grid-template-columns:repeat(2,1fr); gap:7px; } }
   .live-cell .s{ display:block; font-size:11.5px; color:var(--ink-3); }
   .live-pick{ background:var(--crit-soft); color:var(--crit-ink); border:2px solid var(--crit); border-radius:10px; padding:9px 12px; margin:0 0 10px; }
   .live-pick > b{ font-size:15.5px; }
@@ -532,7 +532,7 @@
     <div class="live-pick" id="live-pick" role="alert" hidden></div>
     <div class="live-cells" id="live-cells"></div>
     <div class="live-list" id="live-list" hidden></div>
-    <div class="live-foot"><span id="live-updated"></span><button type="button" id="live-wait" data-live="cho" hidden></button><a href="quy-trinh-kho.html" target="_blank" rel="noopener">📋 Quy trình đơn tồn</a></div>
+    <div class="live-foot"><span id="live-updated"></span><a href="quy-trinh-kho.html" target="_blank" rel="noopener">📋 Quy trình đơn tồn</a></div>
   </div>
 
   <!-- ĐẦU TRANG (anh Minh chốt 18/12/2026, lần 2): hàng trên 2 cột = đơn trễ | hoàn chưa nhận (cao bằng nhau),
@@ -1083,7 +1083,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 d (đơn huỷ trước khi giao: số đơn + nhặt lại kiện)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 e (thẻ Đã đóng, chưa đi + huỷ trước giao chỉ tính đơn đã tích)</span></p>
 </div>
 
 <script>
@@ -1810,7 +1810,7 @@
      để kiện bỏ sót không bị giấu mất. Bảng chưa có / lỗi mạng -> giữ số cũ, không chặn ai. */
   var LIVE_STALE_MIN = 20; // quá 20 phút trong giờ 8h-2h đêm chưa có số mới = job hỏng 3 lượt liền
   var LIVE_TT_HUY = "Huỷ trước khi giao"; // trùng TT_HUY trong tools/sync_live_orders.py
-  var liveState = { groups:null, quet:null, open:"", seq:0, huyMa:{} };
+  var liveState = { groups:null, quet:null, open:"", seq:0, huyMa:{}, tich:{} };
   function liveNhatLai(huy, ticked, hoan){ /* hàm thuần: đơn huỷ đã tích đi mà chưa quét hoàn */
     return huy.filter(function(o){ return o.mvd && ticked[o.mvd] && !hoan[o.mvd]; });
   }
@@ -1843,14 +1843,16 @@
       };
       return Promise.all([tra(T_OUTBOUND, ma(don).concat(ma(huy))), tra(T_RETURNS, ma(huy))]).then(function(m){
         var g = liveSplit(don, m[0]), qua = new Date(); qua.setDate(qua.getDate() - 1);
-        var ngay = function(d){ return huy.filter(function(o){ return dateStr(new Date(o.huy_luc)) === d; }); };
-        g.huy = ngay(todayStr()); g.huyQua = ngay(dateStr(qua)); g.nhat = liveNhatLai(huy, m[0], m[1]);
+        /* Chủ shop định nghĩa lại 22/12/2026: "huỷ trước giao" = đơn CÓ mã vận đơn + kho ĐÃ TÍCH ĐI + khách huỷ khi hãng chưa lấy.
+           Có mã vận đơn mà chưa tích đi thì chỉ là "đơn chưa đóng" (bỏ phiếu). Chưa có mã vận đơn thì không tính. */
+        var ngay = function(d, tich){ return huy.filter(function(o){ return o.mvd && !!m[0][o.mvd] === tich && dateStr(new Date(o.huy_luc)) === d; }); };
+        g.huy = ngay(todayStr(), true); g.huyQua = ngay(dateStr(qua), true); g.huyChua = ngay(todayStr(), false); g.nhat = liveNhatLai(huy, m[0], m[1]);
         var huyMa = {}; huy.forEach(function(o){ if(o.mvd) huyMa[o.mvd] = o; });
-        return { quet:new Date(rows[0].quet_luc), groups:g, huyMa:huyMa };
+        return { quet:new Date(rows[0].quet_luc), groups:g, huyMa:huyMa, tich:m[0] };
       });
     }).then(function(d){
       if(!d || seq !== liveState.seq) return;
-      liveState.quet = d.quet; liveState.groups = d.groups; liveState.huyMa = d.huyMa;
+      liveState.quet = d.quet; liveState.groups = d.groups; liveState.huyMa = d.huyMa; liveState.tich = d.tich;
       renderLive();
     }).catch(function(err){ console.error("load live orders error", err); if(liveState.groups) renderLive(); });
   }
@@ -1858,13 +1860,13 @@
   function renderLive(){
     var g = liveState.groups;
     $("live-board").hidden = false;
-    $("live-cells").innerHTML = [["chua","Chưa xử lý"],["da","Đã xử lý, chưa đóng"],["huy","Huỷ trước khi giao hôm nay"]].map(function(c){
+    $("live-cells").innerHTML = [["chua","Chưa xử lý"],["da","Đã xử lý, chưa đóng"],["cho","Đã đóng, chưa đi"],["huy","Huỷ trước giao hôm nay"]].map(function(c){
       var l = g[c[0]];
       return '<button type="button" class="live-cell' + (liveState.open === c[0] ? " on" : "") + '" data-live="' + c[0] + '" aria-expanded="' + (liveState.open === c[0]) + '">' +
         '<span class="t">' + c[1] + '</span><span class="v"><b>' + l.length + '</b>' +
         '<span class="live-san"><i class="live-dot shopee"></i>Shopee ' + liveSan(l, "shopee") + '</span>' +
         '<span class="live-san"><i class="live-dot"></i>TikTok ' + liveSan(l, "tiktok") + '</span></span>' +
-        (c[0] === "huy" ? '<span class="s">Đã in phiếu: ' + l.filter(function(o){ return o.mvd; }).length + ' · Hôm qua huỷ: ' + g.huyQua.length + '</span>' : "") + '</button>';
+        (c[0] === "huy" ? '<span class="s">Huỷ khi chưa đóng: ' + g.huyChua.length + ' · Hôm qua: ' + g.huyQua.length + '</span>' : c[0] === "cho" ? '<span class="s">Kho đã tích, hãng chưa lấy</span>' : "") + '</button>';
     }).join("");
     var pick = $("live-pick"), pl = pick.querySelector(".live-pick-list"), pTop = pl ? pl.scrollTop : 0;
     pick.hidden = !g.nhat.length;
@@ -1877,22 +1879,19 @@
           '<div class="days">Huỷ ' + fmtTime(h) + " " + fmtDayShort(dateStr(h)) + '</div></div>';
       }).join("") + '</div>';
     if(g.nhat.length) pick.querySelector(".live-pick-list").scrollTop = pTop;
-    var w = $("live-wait");
-    w.hidden = !g.cho.length;
-    w.textContent = "Đã tích, hãng chưa lấy: " + g.cho.length + " đơn";
     var q = liveState.quet, nowD = new Date(), h = nowD.getHours();
     var stale = (h >= 8 || h < 2) && (nowD.getTime() - q.getTime()) > LIVE_STALE_MIN * 60000 && !(h === 8 && nowD.getMinutes() < LIVE_STALE_MIN);
     var upd = $("live-updated");
     upd.className = stale ? "stale" : "";
     upd.textContent = "Cập nhật " + fmtTime(q) + (dateStr(q) === todayStr() ? "" : " ngày " + fmtDayShort(dateStr(q))) + (stale ? " — số liệu cũ, xem trên sàn" : "");
-    var box = $("live-list"), list = liveState.open ? g[liveState.open] : [];
+    var box = $("live-list"), list = !liveState.open ? [] : liveState.open === "huy" ? g.huy.concat(g.huyChua) : g[liveState.open];
     box.hidden = !liveState.open;
     var top = box.scrollTop;
     box.innerHTML = !list.length ? '<div class="empty-state">Không có đơn nào.</div>' : list.map(function(o){
       var code = o.mvd || o.ma, tao = new Date(o.tao), huy = o.huy_luc ? new Date(o.huy_luc) : null, tre = huy ? 0 : lateDays(o.han);
       return '<div class="late-row"><div><div class="code" data-copy="' + escapeHtml(code) + '" title="Bấm để copy">' + escapeHtml(code) + '</div>' +
         '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san) + ' · đặt ' + fmtTime(tao) + " " + fmtDayShort(dateStr(tao)) + (o.mvd ? " · đơn " + escapeHtml(o.ma) : "") + '</div></div>' +
-        '<div class="days' + (tre && !o.hoa_toc ? "" : " ok") + '">' + (huy ? "Huỷ " + fmtTime(huy) : o.hoa_toc ? "Hoả tốc" : tre ? "Trễ " + tre + " ngày" : "") + '</div></div>';
+        '<div class="days' + (tre && !o.hoa_toc ? "" : " ok") + '">' + (huy ? (liveState.tich[o.mvd] ? "Huỷ " + fmtTime(huy) : "Chưa đóng, bỏ phiếu") : o.hoa_toc ? "Hoả tốc" : tre ? "Trễ " + tre + " ngày" : "") + '</div></div>';
     }).join("");
     box.scrollTop = top;
   }
@@ -2520,7 +2519,7 @@
     if(!platform){ showToast("returns-toast","err","Chưa nhận diện được sàn qua mã này — kiểm tra lại mã vận đơn."); return; }
 
     $("returns-submit").disabled = true;
-    var laHuy = !!liveState.huyMa[code.toUpperCase()]; // khách huỷ trước khi giao -> tự ghi đúng loại, bạn kho không phải chọn
+    var laHuy = !!liveState.huyMa[code.toUpperCase()] && !!liveState.tich[code.toUpperCase()]; // khách huỷ trước khi giao -> tự ghi đúng loại, bạn kho không phải chọn
     if(laHuy && !hasProblem) rtype = "boom";
     var retRow = {
       code: code, platform: platform, staff: state.staffName, scan_date: todayStr(),
