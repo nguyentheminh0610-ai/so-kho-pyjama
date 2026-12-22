@@ -1025,7 +1025,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 (tỷ lệ lỗi: đơn chung tính 0,5 đơn, trọn 1 lỗi mỗi người)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 (tỷ lệ lỗi: đơn chung tính 0,5 đơn và 0,5 lỗi mỗi người)</span></p>
 </div>
 
 <script>
@@ -3020,7 +3020,7 @@
     // đơn hoàn vào mẫu số. So thẳng được với ngưỡng thưởng chất lượng 0,5% / 1%.
     // Gộp theo tên viết thường vì dữ liệu cũ có cả "minh" lẫn "Minh".
     // ĐƠN ĐÓNG CHUNG (chủ shop chốt 22/12/2026, khớp với thưởng chất lượng ở tab Lương):
-    // mỗi người tính 0,5 đơn, nhưng đơn đó lỗi thì MỖI người chịu trọn 1 lỗi. Trước đó thẻ chỉ
+    // mỗi người tính 0,5 đơn, đơn đó lỗi thì mỗi người 0,5 lỗi. Trước đó thẻ chỉ
     // tính cho người đứng tên chính, người đóng cùng không có đơn lẫn lỗi nào.
     var scanned = {};
     function realName(v){ v = String(v || "").trim(); return v && !looksLikeTrackingCode(v) ? v : ""; }
@@ -3041,7 +3041,7 @@
       khoVanRows.forEach(function(e){
         var f = map[errKey(e.code)], shares = errShares(e.reason);
         if(!f && !shares){ unknown++; return; }
-        (shares || [{ name: f.staff, w: 1 }, { name: realName(f.co), w: 1 }]).forEach(function(x){
+        (shares || (realName(f.co) ? [{ name: f.staff, w: 0.5 }, { name: realName(f.co), w: 0.5 }] : [{ name: f.staff, w: 1 }])).forEach(function(x){
           var who = x.name;
           if(!who) return;
           var k = who.toLowerCase();
@@ -3632,7 +3632,7 @@
       p.tienDon = 300 * p.rieng + 150 * p.chung;
       p.congHoan = 2000 * p.hoan;
       p.don2 = 2 * p.rieng + p.chung;                          // đơn quy đổi (số nguyên: riêng = 2, chung = 1)
-      p.loi2 = 2 * (p.loiR + p.loiC + (p.loiTay || 0));                 // đơn chung: mỗi người chịu TRỌN 1 lỗi (chủ shop chốt 22/12/2026, trước đó 0,5)
+      p.loi2 = 2 * p.loiR + p.loiC + 2 * (p.loiTay || 0);      // lỗi × 2; đơn chung: mỗi người 0,5 lỗi (chủ shop chốt lại 22/12/2026)
       p.factor = payNewBonusFactor(p.joinDay, p.endDay, D);    // vào làm giữa tháng: tháng đầu không thưởng; nghỉ giữa tháng: chia 2
       p.quality = payNewQuality(p.loi2, p.don2);
       p.qualityBase = p.quality.amount;
@@ -3838,7 +3838,7 @@
         var f = d.info[String(e.code || "").trim().toLowerCase()];
         if(!f){ untraced++; return; }
         var s = K(f.staff), c = f.co ? K(f.co) : null;
-        if(c){ if(byKey[s]) byKey[s].loiC++; if(byKey[c]) byKey[c].loiC++; }   // đơn chung: mỗi người trọn 1 lỗi (phần quản lý bỏ)
+        if(c){ if(byKey[s]) byKey[s].loiC++; if(byKey[c]) byKey[c].loiC++; }   // đơn chung: mỗi người 0,5 lỗi (phần quản lý bỏ)
         else if(byKey[s]) byKey[s].loiR++;
       });
       var specialMap = {}, cutoffMap = {}, byDayCut = {};
@@ -3923,7 +3923,7 @@
         '<div class="pn-dt hint" hidden style="margin:8px 0 0;line-height:1.7;">' +
           '<b>Lương cứng:</b> '+(out.high ? 'cao điểm' : 'thấp điểm')+' — quỹ cả kho '+payMoney(payNewFund(out.high, 1))+' nếu hôm đó 1 bạn làm, '+payMoney(payNewFund(out.high, 2))+' nếu từ 2 bạn. Mỗi ngày lấy quỹ của ngày đó ÷ '+S.D+' ngày ÷ số bạn đang trong kỳ. Tháng này thực trả '+payMoney(out.fund)+' cả kho. Trả cố định, không trừ theo ngày công; bạn làm hộ nhau thì tự bù trừ ngoài sổ.<br>' +
           '<b>Tiền đơn:</b> '+p.rieng+' × 300đ + '+p.chung+' × 150đ = '+payMoney(p.tienDon)+'. <b>Hoàn:</b> '+p.hoan+' kiện × 2.000đ = '+payMoney(p.congHoan)+'.<br>' +
-          '<b>Chất lượng:</b> '+String(p.loi2/2).replace(".", ",")+' lỗi trên '+String(p.don2/2).replace(".", ",")+' đơn quy đổi (đơn chung: mỗi bạn tính 0,5 đơn, lỗi thì mỗi bạn chịu trọn 1 lỗi; '+p.quality.note+', mức '+payMoney(p.qualityBase)+(p.factor === 1 ? '' : (p.factor === 0 ? ' × 0 vì mới vào giữa tháng' : ' × '+p.factor+' vì nghỉ giữa tháng'))+').<br>' +
+          '<b>Chất lượng:</b> '+String(p.loi2/2).replace(".", ",")+' lỗi trên '+String(p.don2/2).replace(".", ",")+' đơn quy đổi (đơn chung: mỗi bạn tính 0,5 đơn, bị lỗi thì mỗi bạn 0,5 lỗi; '+p.quality.note+', mức '+payMoney(p.qualityBase)+(p.factor === 1 ? '' : (p.factor === 0 ? ' × 0 vì mới vào giữa tháng' : ' × '+p.factor+' vì nghỉ giữa tháng'))+').<br>' +
           '<b>16h:</b> quỹ '+payMoney(PN_FUND_16H)+' chia đều theo tháng cho '+nElig+' bạn đủ điều kiện thưởng, phần của bạn '+payMoney(p.fund16)+'. Tỷ lệ trễ chung cả kho cả tháng: '+p.h16.tu+'/'+p.h16.mau+' đơn.</div>' +
         '<button type="button" class="btn ghost small" data-pn-toggle style="margin-top:8px;">Xem cách tính chi tiết</button>' +
       '</div>';
