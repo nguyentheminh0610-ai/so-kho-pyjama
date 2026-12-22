@@ -1129,7 +1129,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 i (thẻ Hàng về kho: gộp Nhặt lại + Hoàn về chưa nhận, 2 cột TikTok/Shopee)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 k (điểm trễ từ 1/2027: trễ từ 1 ngày và đơn gửi bù tính 2 điểm)</span></p>
 </div>
 
 <script>
@@ -4239,7 +4239,7 @@
       '<div class="kpi"><span class="lbl">Tổng lương tháng' + (tam ? " (tạm tính)" : "") + '</span><span class="val tabular">' + payMoney(sum) + '</span>' +
         '<span class="foot">' + list.length + ' bạn · dùng cho P&amp;L</span></div>' +
       '<div class="kpi"><span class="lbl">Trễ đơn đặt trước 16h (cả kho)</span><span class="val tabular ' + (rate === null ? "" : (rate < 0.01 ? "good" : (rate <= 0.03 ? "warn" : "crit"))) + '">' + payNewPct(rate) + '</span>' +
-        '<span class="foot">' + (rate === null ? "chưa có số liệu" : out.tu16 + " lượt trễ / " + out.mau16 + " đơn") + (out.X ? " · bỏ qua " + out.X + "/" + out.Y + " ngày thiếu dữ liệu" : "") + '</span></div>' +
+        '<span class="foot">' + (rate === null ? "chưa có số liệu" : out.tu16 + " điểm trễ / " + out.mau16 + " đơn") + (out.X ? " · bỏ qua " + out.X + "/" + out.Y + " ngày thiếu dữ liệu" : "") + '</span></div>' +
       (S.untraced ? '<div class="kpi"><span class="lbl">Lỗi chưa tra được người</span><span class="val tabular warn">' + S.untraced + '</span><span class="foot">không trừ của ai</span></div>' : '');
     $("paynew-people").innerHTML = (S.notes === null ? '<div class="card"><div class="empty-state">⚠️ Chưa có chỗ lưu ngày nghỉ, tăng ca: chạy file <b>08-luong-2027.sql</b> trong Supabase. Trước khi chạy, sổ chưa trừ ngày nghỉ và chưa tính chuyên cần.</div></div>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">' + list.map(function(p){
@@ -4266,7 +4266,7 @@
         (r.gio ? row("Tăng ca", vn(r.gio) + " giờ × " + payMoney(PAY27_TANG_CA), payMoney(r.tangCa)) : "") +
         row("Tỉ lệ đóng đơn sai", vn(p.loi2 / 2) + " lỗi / " + vn(p.don2 / 2) + " đơn = " + payNewPct(p.don2 ? p.loi2 / p.don2 : null) + ", " + r.loiMuc +
             (r.vuotLoi ? ": vượt " + r.vuotLoi + " đơn × " + payMoney(L.phatLoi) : "") + moi, pay27Signed(r.loi)) +
-        row("Hoàn thành đơn trong ngày", (r.treMuc ? "trễ " + payNewPct(rate) + ", " + r.treMuc : "chưa có số liệu") + (r.treMuc === "trên 3%" ? ": vượt " + r.vuotTre + " đơn × " + payMoney(PAY27_PHAT_TRE) : "") +
+        row("Hoàn thành đơn trong ngày", (r.treMuc ? "trễ " + payNewPct(rate) + ", " + r.treMuc : "chưa có số liệu") + (r.treMuc === "trên 3%" ? ": vượt " + r.vuotTre + " điểm × " + payMoney(PAY27_PHAT_TRE) : "") +
             (r.nChia > 1 ? " · chia đều " + r.nChia + " bạn" : "") + (tam && r.treMuc ? " · đang là " + pay27Signed(r.treDuKien) : "") + moi, tam ? "chốt cuối tháng" : pay27Signed(r.tre)) +
         row("Chuyên cần", ccHint, tam ? "chốt cuối tháng" : pay27Signed(r.chuyenCan)) +
         row("Gắn bó", !p.ngayVao ? "chưa khai ngày vào làm" : (r.gbThang ? "đã cộng dồn " + payMoney(r.gbDon) + " (" + r.gbThang + " tháng), trả cùng lương tháng " + r.cuoiQuy : "chưa làm đủ tháng nào trong quý"), r.ganBo ? pay27Signed(r.ganBo) : "0đ") +
@@ -4477,15 +4477,15 @@
       if(S.p27){
         var tr = out.tu16 / out.mau16;
         cls = tr < 0.01 ? "good" : (tr <= 0.03 ? "" : "crit");
-        tag27 = tr < 0.01 ? "Đang đạt thưởng" : (tr <= 0.03 ? "Không thưởng, không phạt" : "Đang bị phạt, vượt " + Math.floor(out.tu16 - 0.03 * out.mau16 + 1e-9) + " đơn");
+        tag27 = tr < 0.01 ? "Đang đạt thưởng" : (tr <= 0.03 ? "Không thưởng, không phạt" : "Đang bị phạt, vượt " + Math.floor(out.tu16 - 0.03 * out.mau16 + 1e-9) + " điểm");
       }
       $("cut-sum").innerHTML = '<span><b>' + mon + ', cả kho:</b> <span class="rate ' + cls + '">' + cutPct(out.tu16, out.mau16) + ' trễ</span> ' +
-        '<span class="cnt">(' + out.tu16 + (S.p27 ? ' lượt trễ / ' : ' điểm trễ / ') + out.mau16 + ' đơn)</span></span>' +
+        '<span class="cnt">(' + out.tu16 + ' điểm trễ / ' + out.mau16 + ' đơn)</span></span>' +
         '<span class="tag ' + (out.apply16 ? cls : "") + '">' + (S.p27 ? tag27 : out.apply16 ? (out.pass16 ? "Đang đạt" : "Đang không đạt") + ' thưởng ' + payMoney(PN_FUND_16H)
           : "Số xem thử · tính thưởng từ tháng 12") + '</span>';
     }
     $("cut-note").textContent = Y === 0 ? "Tháng này chưa có ngày nào để tính."
-      : (S.p27 ? "Dưới 1% cả tháng thì có thưởng, trên 3% thì phạt theo đơn vượt. Trễ = hãng chưa lấy lúc 20:00; hôm sau vẫn chưa đi thì tính thêm 1 lượt" : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm") + "; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
+      : (S.p27 ? "Dưới 1% cả tháng thì có thưởng, trên 3% thì phạt theo điểm vượt. Hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, trễ từ 1 ngày trở lên 2 điểm mỗi ngày còn tồn; đơn gửi bù chưa tích đi: 2 điểm mỗi ngày, tính ngay từ ngày đầu" : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm") + "; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
         (out.nSpecial ? ", " + out.nSpecial + " ngày đặc biệt không tính" : "") + ". Bấm vào một ngày để xem đơn trễ.";
     renderCutoffGrid();
     if(cutSel) loadCutoffDetail();
@@ -4493,7 +4493,7 @@
   function renderCutoffGrid(){
     $("cut-grid").innerHTML = cutDays.map(function(x){
       var off = x.special || x.missing, bad = !off && x.mau > 0 && (x.ds.slice(0, 7) >= PAY27_FROM ? 100 * x.tu > 3 * x.mau : 100 * x.tu >= pn16Pct(x.ds.slice(0, 7)) * x.mau);
-      var title = x.special ? (pnSundayOff(x.ds) ? "Chủ nhật, không tính" : "Ngày đặc biệt, không tính") : (x.missing ? "Chưa có số liệu" : x.tu + (x.ds.slice(0, 7) >= PAY27_FROM ? " lượt trễ / " : " điểm trễ / ") + x.mau + " đơn đến hạn");
+      var title = x.special ? (pnSundayOff(x.ds) ? "Chủ nhật, không tính" : "Ngày đặc biệt, không tính") : (x.missing ? "Chưa có số liệu" : x.tu + " điểm trễ / " + x.mau + " đơn đến hạn");
       return '<button type="button" class="cut-day' + (off ? " off" : "") + (bad ? " bad" : "") + (x.ds === cutSel ? " sel" : "") + '" data-day="' + x.ds + '" title="' + title + '">' +
         '<span class="d">' + (+x.ds.slice(8)) + '</span><span class="p">' + (x.special ? "—" : (x.missing ? "?" : cutPct(x.tu, x.mau))) + '</span></button>';
     }).join("");
@@ -4504,7 +4504,7 @@
     if(!x){ det.hidden = true; return; }
     var head = '<p class="hint" style="margin:0 0 6px;"><b>' + fmtDayShort(ds) + ':</b> ' +
       (x.special ? "ngày đặc biệt, không tính vào tỷ lệ" : (x.missing ? "chưa có số liệu (job 20:00 chưa ghi ngày này)" :
-        x.tu + (x.ds.slice(0, 7) >= PAY27_FROM ? " lượt trễ / " : " điểm trễ / ") + x.mau + " đơn đến hạn (" + cutPct(x.tu, x.mau) + ")")) + '</p>';
+        x.tu + " điểm trễ / " + x.mau + " đơn đến hạn (" + cutPct(x.tu, x.mau) + ")")) + '</p>';
     det.hidden = false;
     if(x.special || x.missing || !x.tu){ det.innerHTML = head; return; }
     det.innerHTML = head + '<p class="hint">Đang tải…</p>';
