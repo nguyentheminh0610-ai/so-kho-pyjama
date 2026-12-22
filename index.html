@@ -667,6 +667,7 @@
     <button data-tab="errorlog">5. Thống kê lỗi</button>
     <button data-tab="payroll">6. Lương</button>
     <button data-tab="supplies">7. Vật tư <span class="n" id="supplies-badge" hidden>0</span></button>
+    <button data-tab="nhap" id="nhap-tab" style="display:none">8. Nhập hàng <span class="n" id="nhap-badge" hidden>0</span></button>
   </nav>
 
   <!-- ================= 1. RETURNS ================= -->
@@ -1135,11 +1136,18 @@
     </details>
   </section>
 
+  <!-- ================= 8. NHẬP HÀNG (chủ shop chốt 22/12/2026) — toàn bộ code ở nhap-hang.js ================= -->
+  <section class="panel" id="panel-nhap" hidden>
+    <div id="nh-box"></div>
+    <div class="toast" id="nh-toast" role="status"></div>
+  </section>
+
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 a (thêm tab Đơn tồn)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 o (thêm tab Nhập hàng, tab Đơn tồn)</span></p>
 </div>
 
+<script src="./nhap-hang.js?v=20261223n"></script>
 <script src="./don-ton.js?v=20261223a"></script>
 <script>
 (function(){
@@ -2319,7 +2327,7 @@
   $("notice-save").addEventListener("click", addNotice);
 
   /* ---------------- tab nav ---------------- */
-  var tabs = ["returns","outbound","ton","dashboard","lists","errorlog","payroll","supplies"];
+  var tabs = ["returns","outbound","ton","dashboard","lists","errorlog","payroll","supplies","nhap"];
   document.getElementById("tabnav").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-tab]");
     if(!btn) return;
@@ -2343,6 +2351,7 @@
     if(tab === "errorlog") loadErrorLog();
     if(tab === "payroll") loadPayroll();
     if(tab === "supplies") loadSupplies();
+    if(tab === "nhap" && window.NhapHang) NhapHang.open();
   }
   function startPoll(fn){ stopPoll(); state.pollTimer = setInterval(fn, 6000); }
   function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer = null; } }
@@ -5665,6 +5674,9 @@
   if(window.DonTon) DonTon.init({ state:state, sbGet:sbGet, sbUrl:sbUrl, sbHeaders:sbHeaders, escapeHtml:escapeHtml, showToast:showToast, normalizeScanCode:normalizeScanCode,
     dateStr:dateStr, todayStr:todayStr, fmtDayShort:fmtDayShort, fmtTime:fmtTime, sfxOk:sfxOk, sfxErr:sfxErr, sfxDup:sfxDupOnce, promptPickStaff:promptPickStaff, openScanner:openScanner,
     T_OUTBOUND:T_OUTBOUND, T_RETURNS:T_RETURNS, T_UNPACKED:T_UNPACKED });
+  /* 8. NHẬP HÀNG: file riêng nhap-hang.js; thiếu file thì các tab khác vẫn chạy bình thường */
+  if(window.NhapHang) NhapHang.init({ state:state, sbUrl:sbUrl, sbHeaders:sbHeaders, escapeHtml:escapeHtml, showToast:showToast,
+    dateStr:dateStr, todayStr:todayStr, fmtDate:fmtDate, fmtDayShort:fmtDayShort, fmtTime:fmtTime });
 })();
 </script>
 </body>
