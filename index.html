@@ -302,6 +302,8 @@
   .late-row .days{ font-size:12.5px; font-weight:700; color:#c62a2f; white-space:nowrap; }
   .late-group.packed .late-row .days{ color:var(--warn-ink); }
   .late-sum{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-top:6px; border-top:1px dashed var(--border-soft); font-size:12.5px; color:var(--ink-2); }
+  #late-board{ display:none !important; } /* ẩn 22/12/2026: thẻ này chỉ để chốt chỉ số 16h, kho xem số mới nhất ở khung trên */
+  .gate-name{ font-weight:600; } .gate-num{ font-family:"Sora"; font-size:22px; font-weight:700; }
   .late-acks{ font-size:11.5px; color:var(--ink-3); margin:8px 0 0; }
   .late-gate-box .btn{ margin-top:14px; }
   .notice-board-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
@@ -586,7 +588,7 @@
   <div class="top-col">
   <div class="notice-popup-overlay" id="late-gate" hidden>
     <div class="notice-popup-box late-gate-box">
-      <h2>⚠️ Đơn trễ hạn cần xử lý trước</h2>
+      <h2>📦 Đơn cần xử lý</h2>
       <p class="notice-popup-sub" id="late-gate-sub"></p>
       <div id="late-gate-groups"></div>
       <button type="button" class="btn" id="late-gate-ok"></button>
@@ -1132,7 +1134,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 g (lương từ 1/2027: part-time / full-time)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 h (popup đầu ca: tổng đơn cần xử lý, ẩn thẻ đơn trễ)</span></p>
 </div>
 
 <script>
@@ -1909,6 +1911,7 @@
   function renderLive(){
     var g = liveState.groups;
     $("live-board").hidden = false;
+    try { lateCheckGate(); } catch(e){ console.error(e); }
     $("live-cells").innerHTML = [["chua","Chưa xử lý"],["da","Đã xử lý, chưa đóng"],["cho","Đã đóng, chưa đi"],["huy","Huỷ trước giao hôm nay"]].map(function(c){
       var l = g[c[0]];
       return '<button type="button" class="live-cell' + (liveState.open === c[0] ? " on" : "") + '" data-live="' + c[0] + '" aria-expanded="' + (liveState.open === c[0]) + '">' +
@@ -2014,7 +2017,6 @@
       items.sort(function(a,b){ return b.days - a.days; }); /* trễ lâu nhất lên đầu */
       lateState.items = items;
       renderLateBoard();
-      lateCheckGate();
       lateLoadAcks();
     }).catch(function(err){
       $("late-board").hidden = true;
@@ -2073,38 +2075,35 @@
   $("late-gate").addEventListener("click", lateCopy);
   /* Màn chặn đầu ca: mỗi người mỗi ngày xác nhận 1 lần (lưu trên Supabase nên đổi máy không bị hỏi lại). */
   function lateAckId(){ return todayStr() + "|" + state.staffName; }
+  /* POPUP ĐẦU CA (chủ shop chốt 22/12/2026, thay màn "đơn trễ hạn" cũ): hiện TỔNG SỐ ĐƠN CẦN XỬ LÝ theo số mới nhất
+     (job 5 phút/lần), không dùng danh sách chốt 20:00 nữa. Mỗi ngày / mỗi máy / mỗi người hiện 1 lần (nhớ bằng localStorage). */
   function lateCheckGate(){
-    var gate = $("late-gate");
-    if(!lateState.items.length){ gate.hidden = true; return; }
+    var gate = $("late-gate"), g = liveState.groups;
+    if(!g) return;
     if(!state.staffName || localStorage.getItem(STAFF_DATE_KEY) !== todayStr()) return; /* chưa chọn người trực -> chờ */
-    var id = lateAckId();
-    if(!gate.hidden){ lateRenderGate(); return; }
-    if(localStorage.getItem(LATE_ACK_KEY) === id) return;
-    if(lateState.ackChecked === id) { if(!lateState.acked) lateOpenGate(); return; }
-    sbGet(T_LATE_ACK + "?ngay=eq." + todayStr() + "&staff=eq." + encodeURIComponent(state.staffName) + "&select=id&limit=1").then(function(rows){
-      lateState.ackChecked = id;
-      lateState.acked = !!(rows && rows.length);
-      if(lateState.acked) localStorage.setItem(LATE_ACK_KEY, id); else lateOpenGate();
-    }).catch(function(err){ console.error("late ack check error", err); });
-  }
-  function lateRenderGate(){
-    var n = lateState.items.length;
-    $("late-gate-sub").textContent = "Chào " + state.staffName + ". Còn " + n + " đơn trễ hạn chưa đi. Xem hết danh sách rồi bấm xác nhận để vào làm việc.";
-    $("late-gate-groups").innerHTML = lateGroupsHtml(true);
-    $("late-gate-ok").textContent = "Đã xem " + n + " đơn trễ — vào làm việc";
-  }
-  function lateOpenGate(){
-    if(!lateState.items.length) return;
+    if(lateAcked() || !(g.chua.length + g.da.length + g.cho.length + g.nhat.length)){ gate.hidden = true; return; }
     lateRenderGate();
-    $("late-gate").hidden = false;
+    gate.hidden = false;
+  }
+  function lateAcked(){ return (localStorage.getItem(LATE_ACK_KEY) || "").split(";").indexOf(lateAckId()) >= 0; } /* nhớ từng người trên máy này */
+  function lateGateTotal(){ var g = liveState.groups; return g.chua.length + g.da.length; }
+  function lateRenderGate(){
+    var g = liveState.groups;
+    var row = function(name, l, note){
+      return '<div class="late-row"><div><div class="gate-name">' + name + '</div><div class="meta">' + (note ||
+        ('Shopee ' + liveSan(l, "shopee") + ' · TikTok ' + liveSan(l, "tiktok"))) + '</div></div><div class="gate-num">' + l.length + '</div></div>';
+    };
+    $("late-gate-sub").textContent = "Chào " + state.staffName + ". Còn " + lateGateTotal() + " đơn cần xử lý. Số cập nhật lúc " + fmtTime(liveState.quet) + ".";
+    $("late-gate-groups").innerHTML = row("Chưa xử lý", g.chua) + row("Đã xử lý, chưa đóng", g.da) + row("Đã đóng, chưa đi", g.cho) +
+      (g.nhat.length ? row("Nhặt lại: khách đã huỷ", g.nhat, "Kho đã tích đi, cần quét vào Tích đơn hoàn") : "");
+    $("late-gate-ok").textContent = "Đã xem — vào làm việc";
   }
   $("late-gate-ok").addEventListener("click", function(){
-    var id = lateAckId();
-    localStorage.setItem(LATE_ACK_KEY, id);
-    lateState.ackChecked = id; lateState.acked = true;
+    var cu = (localStorage.getItem(LATE_ACK_KEY) || "").split(";").filter(function(x){ return x.indexOf(todayStr() + "|") === 0 && x !== lateAckId(); });
+    localStorage.setItem(LATE_ACK_KEY, cu.concat(lateAckId()).join(";"));
     $("late-gate").hidden = true;
-    insertRow(T_LATE_ACK, { ngay: todayStr(), staff: state.staffName, so_don: lateState.items.length })
-      .then(lateLoadAcks).catch(function(err){ console.error("late ack save error", err); });
+    insertRow(T_LATE_ACK, { ngay: todayStr(), staff: state.staffName, so_don: lateGateTotal() })
+      .catch(function(err){ console.error("late ack save error", err); });
   });
   function lateLoadAcks(){
     var el = $("late-acks");
