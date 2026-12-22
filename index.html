@@ -515,6 +515,21 @@
   .edit-row-inner{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
   .edit-problem-type{ padding:5px 8px; font-size:12px; border-radius:7px; }
 
+  /* Cài đặt lương (23/12/2026) */
+  .lcd{ margin-top:14px; border-top:1px solid var(--border); padding-top:12px; }
+  .lcd-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .lcd [hidden]{ display:none !important; }
+  .lcd input[type=password]{ width:110px; border:1px solid var(--border); border-radius:9px; padding:9px 11px; background:var(--surface); color:var(--ink); font:inherit; letter-spacing:.3em; }
+  .lcd h3{ font-size:14px; margin:18px 0 6px; }
+  .lcd-t{ width:100%; min-width:0; border-collapse:collapse; font-size:13px; }
+  .lcd-t th{ text-align:right; font-size:12px; color:var(--ink-3); font-weight:600; padding:4px 0 4px 8px; }
+  .lcd-t td{ padding:4px 0 4px 8px; border-top:1px solid var(--border); text-align:right; }
+  .lcd-t th:first-child, .lcd-t td:first-child{ text-align:left; padding-left:0; white-space:normal; }
+  .lcd-t input{ width:104px !important; max-width:100%; text-align:right; padding:7px 9px !important; font-variant-numeric:tabular-nums; }
+  .lcd-t input.doi{ border-color:var(--warn-ink); background:var(--warn-soft); }
+  .lcd-t .u{ display:inline-block; min-width:34px; text-align:left; color:var(--ink-3); font-size:12px; margin-left:5px; }
+  @media (max-width:520px){ .lcd-t input{ width:86px !important; } .lcd-t .hai .u{ display:none; } }
+
   .foot-note{ text-align:center; color:var(--ink-3); font-size:11.5px; margin-top:30px; }
 </style>
 </head>
@@ -560,6 +575,18 @@
       </div>
       <div class="toast" id="hr-toast"></div>
       <div id="hr-missing" style="margin-top:10px;"></div>
+      <!-- CÀI ĐẶT LƯƠNG (chủ shop chốt 23/12/2026): khoá PIN, số lưu ở warehouse_payroll_config (10-cai-dat-luong.sql) -->
+      <div class="lcd">
+        <button type="button" class="btn ghost small" id="lcd-open">🔒 Cài đặt lương</button>
+        <form id="lcd-lock" class="lcd-row" hidden autocomplete="off">
+          <label class="sub" for="lcd-pin" style="margin:0;">Mã PIN</label>
+          <input type="password" id="lcd-pin" inputmode="numeric" maxlength="4" autocomplete="new-password" />
+          <button type="submit" class="btn small" id="lcd-go">Mở</button>
+          <button type="button" class="btn ghost small" data-lcd-close>Thôi</button>
+        </form>
+        <div class="toast" id="lcd-toast"></div>
+        <div id="lcd-panel" hidden></div>
+      </div>
     </div>
 
   <div class="staffgate" id="staffgate" hidden>
@@ -836,7 +863,7 @@
       <div class="kpi"><span class="lbl">Số đơn khiếu nại</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
     </div>
     <div class="card" id="cut-card">
-      <div class="card-head"><h2>Đơn trước 16h</h2></div>
+      <div class="card-head"><h2 id="cut-title">Đơn trước 16h</h2></div>
       <div class="cut-sum" id="cut-sum">Đang tải…</div>
       <div class="cut-grid" id="cut-grid"></div>
       <p class="hint" id="cut-note" style="margin:8px 0 0;"></p>
@@ -1072,7 +1099,7 @@
       <div id="paynew-people"><div class="empty-state">Đang tải…</div></div>
       <div id="paynew-rates" hidden></div>
       <details class="card" id="paynote" hidden open style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày nghỉ, tăng ca, cộng trừ tay</summary>
-        <p class="sub" style="margin:10px 0;">Nghỉ quá 3 ngày trong tháng mới trừ lương, nhưng nghỉ 1 ngày là mất chuyên cần. Gói sai màu giấy: chọn "Trừ tiền", nhập giá nhập.</p>
+        <p class="sub" id="pn-sub" style="margin:10px 0;">Nghỉ quá 3 ngày trong tháng mới trừ lương, nhưng nghỉ 1 ngày là mất chuyên cần. Gói sai màu giấy: chọn "Trừ tiền", nhập giá nhập.</p>
         <div id="pn-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <select id="pn-ten" style="max-width:140px;"></select>
           <input type="date" id="pn-ngay" />
@@ -1144,7 +1171,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 p (đơn trùng: 2 tiếng tít + giọng đọc "Trùng", bỏ còi hú)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 q (Cài đặt lương có mã PIN trong Nhân sự)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223p"></script>
@@ -2172,7 +2199,7 @@
      (Chủ nhật dời sang thứ 2). Căn cứ là mã SPX đã có trong "Tích đơn đi", KHÔNG phải nút "Đã xong".
      Điểm trễ tính vào tỉ lệ 16h của SHOPEE (job 20:00 tools/sync_cutoff_daily.py, áp dụng từ 1/1/2027). */
   function noticeHan(n){
-    var t = new Date(n.created_at), h = new Date(t.getFullYear(), t.getMonth(), t.getDate() + (t.getHours() < 16 ? 0 : 1));
+    var t = new Date(n.created_at), h = new Date(t.getFullYear(), t.getMonth(), t.getDate() + (t.getHours() < pay27Cfg(payCfgRows, dateStr(t).slice(0, 7)).gioChot ? 0 : 1));
     while(h.getDay() === 0) h.setDate(h.getDate() + 1);
     return dateStr(h);
   }
@@ -3323,10 +3350,10 @@
      vào thẻ, không chặn phần còn lại của Tổng quan.
      Chỉ đếm lỗi KHO VẬN: lỗi sản phẩm là của nhà cung cấp, lỗi khách quan là của
      khách — không phải việc của người đóng đơn. */
-  // màu tỷ lệ lỗi theo quy chế của tháng này (Tổng quan luôn xem tháng hiện tại); từ 1/2027: 0,3% và 0,5%
+  // màu tỷ lệ lỗi theo quy chế của tháng này (Tổng quan luôn xem tháng hiện tại); từ 1/2027: mốc 2 và 3 trong Cài đặt lương
   function errRateCls(rate){
     if(rate === null) return "";
-    if(thisMonthStr() >= PAY27_FROM) return rate < 0.003 ? "good" : (rate <= 0.005 ? "warn" : "crit");
+    if(thisMonthStr() >= PAY27_FROM){ var C = payCfgNay(); return rate < C.loiB / 100 ? "good" : (rate <= C.loiC / 100 ? "warn" : "crit"); }
     return rate < 0.005 ? "good" : (rate <= 0.01 ? "warn" : "crit");
   }
   function renderStaffErrorCards(errRows, outRows){
@@ -3562,7 +3589,7 @@
       ["payroll-kpi","payroll-people","payroll-oldhow"].forEach(function(id){ $(id).style.display = era ? "none" : ""; });
       if(era){
         var hiEra = payIsHighSeason(+mEra.slice(5, 7));
-        $("payroll-season").textContent = mEra >= PAY27_FROM ? "Quy chế từ 1/2027 · part-time " + payMoney(PAY27.part.cung) + ", full-time " + payMoney(PAY27.full.cung) + " mỗi tháng" : (hiEra ? "Mùa cao điểm" : "Mùa thấp điểm") + " · quỹ cứng cả kho " +
+        $("payroll-season").textContent = mEra >= PAY27_FROM ? payCfgSeason(mEra) : (hiEra ? "Mùa cao điểm" : "Mùa thấp điểm") + " · quỹ cứng cả kho " +
           payMoney(payNewFund(hiEra, 1)) + " nếu 1 bạn, " + payMoney(payNewFund(hiEra, 2)) + " từ 2 bạn";
         loadPayrollNew(); return;
       }
@@ -4005,13 +4032,38 @@
     part: { ten: "Part-time", cung: 2500000, ngay: 83000, thuViec: 41500, ganBo: 150000, loi1: 400000, loi2: 300000, phatLoi: 20000, tre: 200000, chuyenCan: 200000, canAnh: false },
     full: { ten: "Full-time", cung: 5000000, ngay: 167000, thuViec: 83000, ganBo: 200000, loi1: 500000, loi2: 300000, phatLoi: 30000, tre: 300000, chuyenCan: 300000, canAnh: true }
   };
-  var PAY27_DON = 100, PAY27_HOAN = 1000, PAY27_TANG_CA = 25000, PAY27_PHAT_TRE = 5000, PAY27_PHEP = 3;
+  /* Số GỐC theo quy chế 1/2027. Từ 23/12/2026 chủ shop tự sửa ở Nhân sự > Cài đặt lương (bảng warehouse_payroll_config);
+     các mốc loiA/B/C, treA/B là %. Khoá nào không có trong bảng thì lấy số gốc ở đây. */
+  var PAY27_CHUNG = { don: 100, hoan: 1000, tangCa: 25000, phatTre: 5000, phep: 3, loiA: 0.1, loiB: 0.3, loiC: 0.5, treA: 1, treB: 3,
+                      gioChot: 16, diem1: 1, diemTon: 2, diemBu: 2 };
+  /* Bộ số dùng cho tháng ym: dòng có tu_thang lớn nhất mà <= ym; cùng tu_thang thì dòng lưu sau cùng. tools/cau_hinh_luong.py làm y hệt. */
+  function pay27Cfg(rows, ym){
+    var best = null, C = { part: {}, full: {} };
+    (rows || []).forEach(function(r){
+      if(r.tu_thang > ym) return;
+      if(!best || r.tu_thang > best.tu_thang || (r.tu_thang === best.tu_thang && +r.id > +best.id)) best = r;
+    });
+    var v = best && best.cfg || {};
+    function lay(goc, moi, ra){ Object.keys(goc).forEach(function(k){ ra[k] = typeof goc[k] === "number" && typeof (moi || {})[k] === "number" ? moi[k] : goc[k]; }); }
+    lay(PAY27.part, v.part, C.part); lay(PAY27.full, v.full, C.full); lay(PAY27_CHUNG, v, C);
+    C.dongId = best ? best.id : null;
+    return C;
+  }
+  // "thuong" (dưới mốc 1) · "giua" · "phat" (trên mốc 2) · "" khi chưa có số liệu
+  function pay27TreLoai(co, tu, mau, C){
+    if(!co) return "";
+    if(mau === 0 || 100000 * tu < Math.round(C.treA * 1000) * mau) return "thuong";
+    return 100000 * tu <= Math.round(C.treB * 1000) * mau ? "giua" : "phat";
+  }
+  function pay27Pct(x){ return String(x).replace(".", ",") + "%"; }
   /* c = { ym, D, chuaHet (tháng chưa kết thúc), tu, mau, du16 (có số liệu trễ), le:{ngày:true}, coGhi (đọc được bảng ghi nghỉ/tăng ca),
-           ghi:[{ngay,ten,loai,so,ghi_chu}] }
+           ghi:[{ngay,ten,loai,so,ghi_chu}], cfg: bộ số của tháng (pay27Cfg) }
      P = [{ key (tên chữ thường), loaiHD, ngayVao, joinDay, startDay, endDay, days:{ngày:true}, rieng, chung, hoan, don2, loi2 }]
      Ghi kết quả vào p.p27 và p.total. */
   function pay27Compute(P, c){
-    var y = +c.ym.slice(0, 4), mon = +c.ym.slice(5, 7), D = c.D;
+    var y = +c.ym.slice(0, 4), mon = +c.ym.slice(5, 7), D = c.D, C = c.cfg || pay27Cfg([], c.ym);
+    // mốc % đổi ra phần 100.000 để so bằng số nguyên, tránh sai số lẻ
+    var lA = Math.round(C.loiA * 1000), lB = Math.round(C.loiB * 1000), lC = Math.round(C.loiC * 1000), tB = Math.round(C.treB * 1000);
     function iso(d){ return c.ym + "-" + (d < 10 ? "0" : "") + d; }
     function dayNo(s){ return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000; }
     P.forEach(function(p){
@@ -4020,9 +4072,9 @@
     });
     var nChia = P.filter(function(p){ return p.heSo > 0; }).length;
     // trễ: tính chung cả kho, chia đều cho các bạn đủ điều kiện
-    var vuotTre = Math.max(0, Math.floor(c.tu - 0.03 * c.mau + 1e-9));
+    var vuotTre = Math.max(0, Math.floor(c.tu - tB / 100000 * c.mau + 1e-9));
     P.forEach(function(p){
-      var L = PAY27[p.loaiHD === "full" ? "full" : "part"], r = { L: L, nChia: nChia }, d;
+      var L = C[p.loaiHD === "full" ? "full" : "part"], r = { L: L, nChia: nChia }, d;
       // lương cứng: đủ tháng thì đúng mức tháng; thử việc 3 ngày đầu tính riêng; vào/nghỉ giữa tháng tính theo ngày
       var from = p.joinDay || p.startDay || 1, thu = 0, thuong = 0;
       for(d = from; d <= p.endDay; d++){
@@ -4042,35 +4094,36 @@
         else if(g.loai === "tru") r.tru += so;
       });
       r.nghi = Object.keys(nghi).sort(); r.thieuAnh = Object.keys(anh).sort();
-      r.truNghi = Math.min(r.cung, Math.max(0, r.nghi.length - PAY27_PHEP) * L.ngay);
+      r.truNghi = Math.min(r.cung, Math.max(0, r.nghi.length - C.phep) * L.ngay);
       // ngày lễ có quét đơn: cộng thêm 1 ngày lương cứng (thành x2)
       r.le = Object.keys(c.le || {}).filter(function(ds){
         var dd = +ds.slice(8); return ds.slice(0, 7) === c.ym && dd >= from && dd <= p.endDay && p.days[ds] && !nghi[ds];
       }).sort();
       r.tienLe = r.le.length * L.ngay;
-      r.tienDon = PAY27_DON * p.don2 / 2;                      // đơn chung = 0,5 đơn mỗi bạn
-      r.tienHoan = PAY27_HOAN * p.hoan;
-      r.tangCa = Math.round(r.gio * PAY27_TANG_CA);
-      // lỗi kho vận, so bằng số nguyên: loi2 / don2 với 0,1% · 0,3% · 0,5%
+      r.tienDon = C.don * p.don2 / 2;                      // đơn chung = 0,5 đơn mỗi bạn
+      r.tienHoan = C.hoan * p.hoan;
+      r.tangCa = Math.round(r.gio * C.tangCa);
+      // lỗi kho vận: loi2 / don2 so với 3 mốc loiA · loiB · loiC (gốc 0,1% · 0,3% · 0,5%)
       r.vuotLoi = 0; r.loi = 0; r.loiMuc = "chưa có đơn nào";
       if(p.don2 > 0){
-        if(1000 * p.loi2 < p.don2){ r.loi = L.loi1 * p.heSo; r.loiMuc = "dưới 0,1%"; }
-        else if(1000 * p.loi2 < 3 * p.don2){ r.loi = L.loi2 * p.heSo; r.loiMuc = "từ 0,1% đến dưới 0,3%"; }
-        else if(1000 * p.loi2 <= 5 * p.don2){ r.loiMuc = "từ 0,3% đến 0,5%"; }
-        else {
-          r.vuotLoi = Math.floor((p.loi2 - 0.005 * p.don2) / 2 + 1e-9);
-          r.loi = p.heSo > 0 ? 0 - L.phatLoi * r.vuotLoi : 0; r.loiMuc = "trên 0,5%";
-        }
+        if(100000 * p.loi2 < lA * p.don2){ r.loi = L.loi1 * p.heSo; r.loiMuc = "dưới " + pay27Pct(C.loiA); }
+      else if(100000 * p.loi2 < lB * p.don2){ r.loi = L.loi2 * p.heSo; r.loiMuc = "từ " + pay27Pct(C.loiA) + " đến dưới " + pay27Pct(C.loiB); }
+      else if(100000 * p.loi2 <= lC * p.don2){ r.loiMuc = "từ " + pay27Pct(C.loiB) + " đến " + pay27Pct(C.loiC); }
+      else {
+        r.vuotLoi = Math.floor((p.loi2 - lC / 100000 * p.don2) / 2 + 1e-9);
+        r.loi = p.heSo > 0 ? 0 - L.phatLoi * r.vuotLoi : 0; r.loiMuc = "trên " + pay27Pct(C.loiC);
       }
-      // trễ và chuyên cần chỉ chốt khi hết tháng
+    }
+    // trễ và chuyên cần chỉ chốt khi hết tháng
       r.tre = 0; r.vuotTre = vuotTre;
-      r.treMuc = !c.du16 ? "" : (c.mau === 0 || 100 * c.tu < c.mau) ? "dưới 1%" : (100 * c.tu <= 3 * c.mau ? "từ 1% đến 3%" : "trên 3%");
-      r.treDuKien = 0;
-      if(c.du16 && p.heSo > 0){
-        if(r.treMuc === "dưới 1%") r.treDuKien = L.tre * p.heSo / nChia;
-        else if(r.treMuc === "trên 3%") r.treDuKien = -PAY27_PHAT_TRE * vuotTre / nChia;
-      }
-      if(!c.chuaHet) r.tre = r.treDuKien;
+      r.treLoai = pay27TreLoai(c.du16, c.tu, c.mau, C);
+    r.treMuc = { "": "", thuong: "dưới " + pay27Pct(C.treA), giua: "từ " + pay27Pct(C.treA) + " đến " + pay27Pct(C.treB), phat: "trên " + pay27Pct(C.treB) }[r.treLoai];
+    r.treDuKien = 0;
+    if(c.du16 && p.heSo > 0){
+      if(r.treLoai === "thuong") r.treDuKien = L.tre * p.heSo / nChia;
+      else if(r.treLoai === "phat") r.treDuKien = 0 - C.phatTre * vuotTre / nChia;
+    }
+    if(!c.chuaHet) r.tre = r.treDuKien;
       r.ccDat = p.heSo === 1 && c.coGhi && r.nghi.length === 0 && (!L.canAnh || r.thieuAnh.length === 0);
       r.chuyenCan = r.ccDat && !c.chuaHet ? L.chuyenCan : 0;
       // gắn bó: cộng dồn từng tháng làm đủ trong quý (từ 1/2027), trả cùng lương tháng cuối quý
@@ -4160,7 +4213,8 @@
       sbGetAll(T_SPECIAL+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,loai,ghi_chu&order=ngay.asc").catch(function(){ return null; }),
       sbGetAll(T_CUTOFF+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,san,mau_so,tu_so,trang_thai&order=id.asc").catch(function(){ return null; }),
       hrLoad(),
-      m >= PAY27_FROM ? sbGetAll(T_PAYNOTES+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=*&order=ngay.asc,id.asc").catch(function(){ return null; }) : Promise.resolve(null)
+      m >= PAY27_FROM ? sbGetAll(T_PAYNOTES+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=*&order=ngay.asc,id.asc").catch(function(){ return null; }) : Promise.resolve(null),
+      payCfgLoad(true)
     ]).then(function(res){
       var khoVan = (res[2] || []).filter(function(e){ return e.error_type === "kho_van"; });
       if(!withErrors) return { res: res, khoVan: khoVan, info: {} };
@@ -4266,14 +4320,14 @@
         D: D, high: payIsHighSeason(mon), ym: m, lastDay: lastDay, isCurrentMonth: isCurrentMonth,
         year: year, mon: mon, special: specialFlags, cutoff: cutoffMap, people: people
       });
-      var p27 = m >= PAY27_FROM, notes = d.res[8], leMap = {};
+      var p27 = m >= PAY27_FROM, notes = d.res[8], leMap = {}, cfg = pay27Cfg(payCfgRows, m);
       if(p27){                                                   // từ 1/2027: quy chế part-time / full-time thay các khoản tiền ở trên
         Object.keys(specialMap).forEach(function(k){ if(specialMap[k].loai === "le") leMap[k] = true; });
         pay27Compute(people, { ym: m, D: D, chuaHet: isCurrentMonth || isFutureMonth, tu: out.tu16, mau: out.mau16, du16: out.h16state === "du" && out.mau16 > 0,
-                               le: leMap, coGhi: notes !== null, ghi: notes || [] });
-        out.pass16 = out.mau16 === 0 || 100 * out.tu16 < out.mau16;
+                               le: leMap, coGhi: notes !== null, ghi: notes || [], cfg: cfg });
+        out.pass16 = pay27TreLoai(true, out.tu16, out.mau16, cfg) === "thuong";
       }
-      return { p27: p27, notes: notes, chuaHet: isCurrentMonth || isFutureMonth, m: m, mon: mon, D: D, out: out, pairs: pairs, untraced: untraced, isCurrentMonth: isCurrentMonth, lastDay: lastDay,
+      return { p27: p27, cfg: cfg, notes: notes, le: leMap, chuaHet: isCurrentMonth || isFutureMonth, m: m, mon: mon, D: D, out: out, pairs: pairs, untraced: untraced, isCurrentMonth: isCurrentMonth, lastDay: lastDay,
                cutoffMap: cutoffMap, specialFlags: specialFlags,
                specialRows: Object.keys(specialMap).sort().map(function(k){ return specialMap[k]; }),
                tablesMissing: (special === null || cutRows === null) };
@@ -4301,17 +4355,17 @@
   function pay27Days(arr){ return arr.map(function(ds){ return +ds.slice(8); }).join(", "); }
   function pay27Signed(n){ return n > 0 ? "+" + payMoney(n) : (n < 0 ? "−" + payMoney(-n) : "0đ"); }
   function pay27Render(S){
-    var out = S.out, list = out.people, sum = 0, tam = S.chuaHet;
+    var out = S.out, list = out.people, sum = 0, tam = S.chuaHet, C = S.cfg;
     list.forEach(function(p){ sum += p.total; });
     var vn = function(n){ return String(Math.round(n * 100) / 100).replace(".", ","); };
     var rate = out.mau16 ? out.tu16 / out.mau16 : null;
     $("paynew-kpi").innerHTML =
       '<div class="kpi"><span class="lbl">Tổng lương tháng' + (tam ? " (tạm tính)" : "") + '</span><span class="val tabular">' + payMoney(sum) + '</span>' +
         '<span class="foot">' + list.length + ' bạn · dùng cho P&amp;L</span></div>' +
-      '<div class="kpi"><span class="lbl">Trễ đơn đặt trước 16h (cả kho)</span><span class="val tabular ' + (rate === null ? "" : (rate < 0.01 ? "good" : (rate <= 0.03 ? "warn" : "crit"))) + '">' + payNewPct(rate) + '</span>' +
+      '<div class="kpi"><span class="lbl">Trễ đơn đặt trước ' + C.gioChot + 'h (cả kho)</span><span class="val tabular ' + (rate === null ? "" : { thuong: "good", giua: "warn", phat: "crit" }[pay27TreLoai(true, out.tu16, out.mau16, C)]) + '">' + payNewPct(rate) + '</span>' +
         '<span class="foot">' + (rate === null ? "chưa có số liệu" : out.tu16 + " điểm trễ / " + out.mau16 + " đơn") + (out.X ? " · bỏ qua " + out.X + "/" + out.Y + " ngày thiếu dữ liệu" : "") + '</span></div>' +
       (S.untraced ? '<div class="kpi"><span class="lbl">Lỗi chưa tra được người</span><span class="val tabular warn">' + S.untraced + '</span><span class="foot">không trừ của ai</span></div>' : '');
-    $("paynew-people").innerHTML = (S.notes === null ? '<div class="card"><div class="empty-state">⚠️ Chưa có chỗ lưu ngày nghỉ, tăng ca: chạy file <b>08-luong-2027.sql</b> trong Supabase. Trước khi chạy, sổ chưa trừ ngày nghỉ và chưa tính chuyên cần.</div></div>' : '') +
+    $("paynew-people").innerHTML = (payCfgErr ? '<div class="card"><div class="empty-state">⚠️ Không đọc được Cài đặt lương, bảng dưới đang tính theo số gốc của quy chế. Tải lại trang trước khi trả lương.</div></div>' : '') + (S.notes === null ? '<div class="card"><div class="empty-state">⚠️ Chưa có chỗ lưu ngày nghỉ, tăng ca: chạy file <b>08-luong-2027.sql</b> trong Supabase. Trước khi chạy, sổ chưa trừ ngày nghỉ và chưa tính chuyên cần.</div></div>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">' + list.map(function(p){
       var r = p.p27, L = r.L;
       var row = function(label, hint, value){
@@ -4329,14 +4383,14 @@
           '<span class="sub" style="margin:0;">' + L.ten + ' · quét đơn ' + p.nc + ' ngày' + (p.fromDir === false ? ' · <b>chưa khai nhân sự</b>' : '') + '</span></div>' +
           '<div class="tabular" style="font-size:22px;font-weight:600;white-space:nowrap;">' + payMoney(p.total) + '</div></div>' +
         row("Lương cứng", r.ngayThu || p.endDay < S.D || p.heSo === 0 ? r.ngayThuong + " ngày thường" + (r.ngayThu ? " + " + r.ngayThu + " ngày thử việc × " + payMoney(L.thuViec) : "") : "đủ tháng", payMoney(r.cung)) +
-        row("Ngày nghỉ", r.nghi.length ? "nghỉ " + r.nghi.length + " ngày (" + pay27Days(r.nghi) + "), được nghỉ " + PAY27_PHEP + " ngày" : "không nghỉ ngày nào", pay27Signed(-r.truNghi)) +
+        row("Ngày nghỉ", r.nghi.length ? "nghỉ " + r.nghi.length + " ngày (" + pay27Days(r.nghi) + "), được nghỉ " + C.phep + " ngày" : "không nghỉ ngày nào", pay27Signed(-r.truNghi)) +
         (r.le.length ? row("Đi làm ngày lễ", "ngày " + pay27Days(r.le) + " × " + payMoney(L.ngay), pay27Signed(r.tienLe)) : "") +
-        row("Tiền đơn", p.rieng + " riêng" + (p.chung ? " + " + p.chung + " chung × 0,5" : "") + " × " + payMoney(PAY27_DON), payMoney(r.tienDon)) +
-        row("Tích hoàn", p.hoan + " kiện × " + payMoney(PAY27_HOAN), payMoney(r.tienHoan)) +
-        (r.gio ? row("Tăng ca", vn(r.gio) + " giờ × " + payMoney(PAY27_TANG_CA), payMoney(r.tangCa)) : "") +
+        row("Tiền đơn", p.rieng + " riêng" + (p.chung ? " + " + p.chung + " chung × 0,5" : "") + " × " + payMoney(C.don), payMoney(r.tienDon)) +
+        row("Tích hoàn", p.hoan + " kiện × " + payMoney(C.hoan), payMoney(r.tienHoan)) +
+        (r.gio ? row("Tăng ca", vn(r.gio) + " giờ × " + payMoney(C.tangCa), payMoney(r.tangCa)) : "") +
         row("Tỉ lệ đóng đơn sai", vn(p.loi2 / 2) + " lỗi / " + vn(p.don2 / 2) + " đơn = " + payNewPct(p.don2 ? p.loi2 / p.don2 : null) + ", " + r.loiMuc +
             (r.vuotLoi ? ": vượt " + r.vuotLoi + " đơn × " + payMoney(L.phatLoi) : "") + moi, pay27Signed(r.loi)) +
-        row("Hoàn thành đơn trong ngày", (r.treMuc ? "trễ " + payNewPct(rate) + ", " + r.treMuc : "chưa có số liệu") + (r.treMuc === "trên 3%" ? ": vượt " + r.vuotTre + " điểm × " + payMoney(PAY27_PHAT_TRE) : "") +
+        row("Hoàn thành đơn trong ngày", (r.treMuc ? "trễ " + payNewPct(rate) + ", " + r.treMuc : "chưa có số liệu") + (r.treLoai === "phat" ? ": vượt " + r.vuotTre + " điểm × " + payMoney(C.phatTre) : "") +
             (r.nChia > 1 ? " · chia đều " + r.nChia + " bạn" : "") + (tam && r.treMuc ? " · đang là " + pay27Signed(r.treDuKien) : "") + moi, tam ? "chốt cuối tháng" : pay27Signed(r.tre)) +
         row("Chuyên cần", ccHint, tam ? "chốt cuối tháng" : pay27Signed(r.chuyenCan)) +
         row("Gắn bó", !p.ngayVao ? "chưa khai ngày vào làm" : (r.gbThang ? "đã cộng dồn " + payMoney(r.gbDon) + " (" + r.gbThang + " tháng), trả cùng lương tháng " + r.cuoiQuy : "chưa làm đủ tháng nào trong quý"), r.ganBo ? pay27Signed(r.ganBo) : "0đ") +
@@ -4355,6 +4409,7 @@
     var el = $("paynote"), rows = S.notes || [];
     el.hidden = !S.p27 || S.notes === null;
     if(el.hidden) return;
+    $("pn-sub").textContent = "Nghỉ quá " + S.cfg.phep + " ngày trong tháng mới trừ lương, nhưng nghỉ 1 ngày là mất chuyên cần. Gói sai màu giấy: chọn \"Trừ tiền\", nhập giá nhập.";
     $("pn-form").hidden = !isMgr;
     var sel = $("pn-ten"), cu = sel.value;
     sel.innerHTML = S.out.people.map(function(p){ return '<option>' + escapeHtml(p.name) + '</option>'; }).join("");
@@ -4403,6 +4458,184 @@
     deleteById(T_PAYNOTES, id).then(function(){ showToast("pn-toast", "ok", "Đã xoá."); loadPayrollNew(); })
       .catch(function(err){ b.disabled = false; showToast("pn-toast", "err", "Không xoá được: " + (err.message || err)); });
   });
+  /* ================= CÀI ĐẶT LƯƠNG (chủ shop chốt 23/12/2026) =================
+     Chủ shop tự đổi số tiền, điểm trễ, mốc % trong Nhân sự, khoá PIN 4 số. PIN kiểm trên Supabase (hàm payroll_pin_check,
+     10-cai-dat-luong.sql), KHÔNG có trong code. Mỗi lần lưu thêm 1 dòng warehouse_payroll_config, áp dụng từ tháng đã chọn. */
+  var T_PAYCFG = "warehouse_payroll_config", payCfgRows = [], payCfgErr = false, payCfgAt = 0;
+  function payCfgLoad(force){
+    if(!force && Date.now() - payCfgAt < 60000) return Promise.resolve(payCfgRows);
+    return sbGetAll(T_PAYCFG + "?select=*&order=id.asc").then(function(r){ payCfgRows = r; payCfgErr = false; payCfgAt = Date.now(); return r; })
+      .catch(function(e){ console.error("payroll config", e); payCfgErr = true; return payCfgRows; });
+  }
+  function payCfgNay(){ return pay27Cfg(payCfgRows, thisMonthStr()); }
+  function payCfgSeason(m){
+    var viet = function(){ var C = pay27Cfg(payCfgRows, m); return "Quy chế từ 1/2027 · part-time " + payMoney(C.part.cung) + ", full-time " + payMoney(C.full.cung) + " mỗi tháng"; };
+    payCfgLoad().then(function(){ if($("payroll-month").value === m) $("payroll-season").textContent = viet(); });
+    return viet();
+  }
+  setTimeout(function(){ payCfgLoad().then(function(r){ if(r.length) try { loadNotices(); } catch(e){} }); }, 0);
+
+  (function lcdBind(){
+    var pin = null, hen = null, goc = null;      // pin chỉ giữ trong bộ nhớ lúc đang mở; tự khoá sau 10 phút không đụng
+    var HAI = [["cung","Lương cứng mỗi tháng"],["ngay","Trừ mỗi ngày nghỉ vượt phép; cộng ngày lễ"],["thuViec","Ngày thử việc (3 ngày đầu)"],["chuyenCan","Thưởng chuyên cần"],
+               ["ganBo","Gắn bó mỗi tháng (trả cuối quý)"],["loi1","Thưởng lỗi dưới mốc 1"],["loi2","Thưởng lỗi dưới mốc 2"],["phatLoi","Phạt mỗi đơn lỗi vượt mốc 3"],["tre","Thưởng đơn trễ dưới mốc 1"]];
+    var MOT = [["Tiền công chung", [["don","Mỗi đơn đóng (đơn chung chia đôi)","đ"],["hoan","Mỗi kiện hoàn","đ"],["tangCa","Tăng ca","đ/giờ"],["phep","Số ngày nghỉ không trừ lương","ngày"]]],
+               ["Đơn trễ", [["gioChot","Giờ chốt: đơn đặt trước giờ này phải đi trong ngày","giờ"],["diem1","Điểm đơn trễ ngày đầu","điểm"],["diemTon","Điểm từ ngày thứ 2, mỗi ngày còn tồn","điểm"],["diemBu","Điểm đơn gửi bù trễ, mỗi ngày","điểm"],
+                 ["treA","Mốc 1: dưới mức này được thưởng","%"],["treB","Mốc 2: trên mức này bị phạt","%"],["phatTre","Phạt mỗi điểm vượt mốc 2 (cả kho chia đều)","đ"]]],
+               ["Đơn lỗi", [["loiA","Mốc 1: dưới mức này thưởng cao","%"],["loiB","Mốc 2: dưới mức này thưởng vừa","%"],["loiC","Mốc 3: trên mức này bị phạt","%"]]]];
+    var TEN = {}, DV = {};
+    HAI.forEach(function(x){ ["part","full"].forEach(function(g){ TEN[g + "." + x[0]] = x[1] + (g === "part" ? " (part-time)" : " (full-time)"); DV[g + "." + x[0]] = "đ"; }); });
+    MOT.forEach(function(n){ n[1].forEach(function(x){ TEN[x[0]] = x[1]; DV[x[0]] = x[2]; }); });
+    var KEYS = Object.keys(TEN);
+    function get(C, k){ var i = k.indexOf("."); return i < 0 ? C[k] : C[k.slice(0, i)][k.slice(i + 1)]; }
+    function show(k, v){ return DV[k] === "%" ? String(v).replace(".", ",") : payNumFmt.format(v); }
+    function chu(k, v){ return show(k, v) + (DV[k] === "đ" || DV[k] === "%" ? "" : " ") + DV[k]; }
+    function khac(a, b){ return KEYS.filter(function(k){ return get(a, k) !== get(b, k); }); }
+    function doiHtml(a, b){
+      return khac(a, b).map(function(k){ return "<li>" + escapeHtml(TEN[k]) + ": " + chu(k, get(a, k)) + " → <b>" + chu(k, get(b, k)) + "</b></li>"; }).join("");
+    }
+    function thang(m){ return (+m.slice(5)) + "/" + m.slice(0, 4); }
+    function thangMin(){ var t = thisMonthStr(); return t < PAY27_FROM ? PAY27_FROM : t; }
+    function rpc(fn, body){
+      return fetch(sbUrl("rpc/" + fn), { method: "POST", headers: sbHeaders(), body: JSON.stringify(body) }).then(function(res){
+        if(!res.ok) return res.text().then(function(t){ throw new Error("HTTP " + res.status + ": " + t); });
+        return res.json();
+      });
+    }
+    function loiPin(r){
+      return r.ly_do === "sai" ? "Sai mã PIN, còn " + r.con + " lần." : r.ly_do === "khoa" ? "Sai quá 5 lần, đang khoá. Thử lại sau " + r.phut + " phút." :
+        r.ly_do === "chua_dat" ? "Chưa đặt mã PIN trên Supabase." : r.ly_do === "thang" ? "Tháng này đã qua, không sửa được." :
+        r.ly_do === "pin_moi" ? "PIN mới phải đủ 4 số." : r.ly_do === "so" ? "Có số không hợp lệ: " + r.loi : "Không làm được.";
+    }
+    function khoa(){
+      pin = null; goc = null; clearTimeout(hen);
+      $("lcd-panel").hidden = true; $("lcd-panel").innerHTML = ""; $("lcd-lock").hidden = true; $("lcd-pin").value = ""; $("lcd-open").hidden = false;
+    }
+    function giuMo(){ clearTimeout(hen); hen = setTimeout(function(){ if(pin){ khoa(); showToast("lcd-toast", "dup", "Đã tự khoá lại sau 10 phút."); } }, 600000); }
+    function o(k, hai){ return '<input type="text" inputmode="decimal" data-k="' + k + '" aria-label="' + escapeHtml(TEN[k]) + '" />' + (hai ? "" : '<span class="u">' + DV[k] + '</span>'); }
+    function ve(){
+      $("lcd-panel").innerHTML =
+        '<div class="lcd-row"><label class="sub" for="lcd-thang" style="margin:0;">Áp dụng từ tháng</label><input type="month" id="lcd-thang" min="' + thangMin() + '" value="' + thangMin() + '" style="width:auto;" />' +
+          '<button type="button" class="btn ghost small" data-lcd-close>Khoá lại</button></div><p class="hint" id="lcd-nhac"></p>' +
+        '<h3>Tiền theo loại nhân viên (đ)</h3><table class="lcd-t"><thead><tr><th></th><th>Part-time</th><th>Full-time</th></tr></thead><tbody>' +
+          HAI.map(function(x){ return '<tr class="hai"><td>' + x[1] + '</td><td>' + o("part." + x[0], true) + '</td><td>' + o("full." + x[0], true) + '</td></tr>'; }).join("") + '</tbody></table>' +
+        MOT.map(function(n){ return '<h3>' + n[0] + '</h3><table class="lcd-t"><tbody>' + n[1].map(function(x){ return '<tr><td>' + x[1] + '</td><td style="white-space:nowrap;">' + o(x[0]) + '</td></tr>'; }).join("") + '</tbody></table>'; }).join("") +
+        '<p class="hint">Giờ chốt và điểm trễ do máy đếm lúc 20:00 mỗi ngày: đổi giữa tháng thì chỉ các ngày sau tính theo số mới, điểm đã ghi giữ nguyên.</p>' +
+        '<div class="lcd-row" style="margin-top:12px;"><input type="text" id="lcd-note" maxlength="300" placeholder="Lý do đổi (không bắt buộc)" style="flex:1;min-width:160px;" />' +
+          '<button type="button" class="btn small" id="lcd-xem">Xem trước</button></div><div class="toast" id="lcd-toast2"></div><div id="lcd-truoc"></div>' +
+        '<h3>Lịch sử sửa</h3><div id="lcd-su"></div>' +
+        '<h3>Đổi mã PIN</h3><form class="lcd-row" id="lcd-doi" autocomplete="off"><input type="password" id="lcd-moi" inputmode="numeric" maxlength="4" placeholder="Mới" aria-label="PIN mới" autocomplete="new-password" />' +
+          '<input type="password" id="lcd-moi2" inputmode="numeric" maxlength="4" placeholder="Nhập lại" aria-label="Nhập lại PIN mới" autocomplete="new-password" /><button type="submit" class="btn ghost small">Đổi PIN</button></form><div class="toast" id="lcd-toast3"></div>';
+      $("lcd-panel").hidden = false; dien(); lichSu();
+    }
+    function dien(){                              // đổ số đang áp dụng cho tháng đã chọn vào các ô
+      var m = $("lcd-thang").value || thangMin();
+      goc = pay27Cfg(payCfgRows, m);
+      $("lcd-panel").querySelectorAll("[data-k]").forEach(function(i){ var k = i.getAttribute("data-k"); i.value = show(k, get(goc, k)); i.classList.remove("doi"); });
+      var sau = payCfgRows.map(function(r){ return r.tu_thang; }).filter(function(t, i, a){ return t > m && a.indexOf(t) === i; }).sort();
+      $("lcd-nhac").textContent = "Các ô đang là số dùng cho tháng " + thang(m) + ". Tháng đã qua bị khoá, không sửa được." + (sau.length ? " Lưu ý: từ tháng " + thang(sau[0]) + " đã có bộ số riêng, lần sửa này chỉ dùng tới trước tháng đó." : "");
+      $("lcd-truoc").innerHTML = "";
+    }
+    function doc(){                               // đọc các ô -> { cfg } hoặc { loi }
+      var C = { part: {}, full: {} }, loi = null;
+      $("lcd-panel").querySelectorAll("[data-k]").forEach(function(i){
+        var k = i.getAttribute("data-k"), raw = i.value.trim(), v;
+        if(DV[k] === "%") v = /^\d+([.,]\d{1,3})?$/.test(raw) ? parseFloat(raw.replace(",", ".")) : NaN;
+        else v = /^\d+$|^\d{1,3}([.,\s]\d{3})+$/.test(raw) ? +raw.replace(/\D/g, "") : NaN;
+        if(isNaN(v) && !loi) loi = "Số chưa đúng ở ô: " + TEN[k];
+        var p = k.split("."); if(p.length > 1) C[p[0]][p[1]] = v; else C[k] = v;
+        i.classList.toggle("doi", v !== get(goc, k));
+      });
+      if(!loi && !(C.loiA <= C.loiB && C.loiB <= C.loiC)) loi = "Ba mốc % đơn lỗi phải tăng dần.";
+      if(!loi && C.treA > C.treB) loi = "Mốc thưởng đơn trễ phải thấp hơn mốc phạt.";
+      if(!loi && (C.gioChot < 8 || C.gioChot > 19)) loi = "Giờ chốt phải từ 8 đến 19 (máy đếm lúc 20:00).";
+      if(!loi && C.phep > 31) loi = "Số ngày nghỉ không quá 31.";
+      if(!loi && Math.max(C.diem1, C.diemTon, C.diemBu) > 100) loi = "Điểm trễ không quá 100.";
+      return loi ? { loi: loi } : { cfg: C };
+    }
+    function xem(){
+      var r = doc(), m = $("lcd-thang").value, el = $("lcd-truoc"), btn = $("lcd-xem");
+      el.innerHTML = "";
+      if(!m || m < thangMin()){ showToast("lcd-toast2", "err", "Chọn từ tháng " + thang(thangMin()) + " trở đi."); return; }
+      if(r.loi){ showToast("lcd-toast2", "err", r.loi); return; }
+      if(!khac(goc, r.cfg).length){ showToast("lcd-toast2", "dup", "Chưa đổi số nào."); return; }
+      $("lcd-toast2").className = "toast"; btn.disabled = true;
+      var cu = goc, tm = thisMonthStr();
+      payNewBuild(tm, true, false).then(function(S){
+        if(!pin) return;
+        function tinh(C){                         // tính thử như thể tháng này đã hết, bằng đúng hàm tính lương thật
+          C = pay27Cfg([{ id: 1, tu_thang: "2000-01", cfg: C }], tm);
+          var P = S.out.people.map(function(p){ return Object.assign({}, p); });
+          pay27Compute(P, { ym: tm, D: S.D, chuaHet: false, tu: S.out.tu16, mau: S.out.mau16, du16: S.out.mau16 > 0, le: S.le, coGhi: true, ghi: S.notes || [], cfg: C });
+          return P;
+        }
+        var A = tinh(cu), B = tinh(r.cfg);
+        el.innerHTML = '<h3>Sẽ đổi từ tháng ' + thang(m) + '</h3><ul style="margin:0;padding-left:18px;font-size:13px;">' + doiHtml(cu, r.cfg) + '</ul>' +
+          '<h3>Tính thử trên số đơn tháng ' + thang(tm) + ' (tới hôm qua)</h3><table class="lcd-t"><thead><tr><th></th><th>Số cũ</th><th>Số mới</th><th>Chênh</th></tr></thead><tbody>' +
+          A.map(function(p, i){ return '<tr><td>' + escapeHtml(p.name) + '</td><td>' + payMoney(p.total) + '</td><td><b>' + payMoney(B[i].total) + '</b></td><td>' + pay27Signed(B[i].total - p.total) + '</td></tr>'; }).join("") + '</tbody></table>' +
+          '<p class="hint">Chỉ để ước lượng: lương cứng tính đủ tháng, giờ chốt và điểm trễ mới chưa thể tính thử vì điểm cũ đã ghi.</p>' +
+          '<button type="button" class="btn small" id="lcd-luu">Lưu, áp dụng từ tháng ' + thang(m) + '</button>';
+        $("lcd-luu").onclick = function(){ luu(m, r.cfg, this); };
+      }).catch(function(e){ console.error(e); showToast("lcd-toast2", "err", "Không tính thử được: " + (e.message || e)); })
+        .then(function(){ btn.disabled = false; });
+    }
+    function luu(m, cfg, btn){
+      btn.disabled = true;
+      rpc("payroll_config_save", { p_pin: pin, p_tu_thang: m, p_cfg: cfg, p_ghi_chu: $("lcd-note").value.trim() || null }).then(function(r){
+        if(!r.ok){ showToast("lcd-toast2", "err", loiPin(r)); btn.disabled = false; return; }
+        return payCfgLoad(true).then(function(){
+          if(!pin) return;
+          $("lcd-note").value = ""; dien(); lichSu();
+          showToast("lcd-toast2", "ok", "Đã lưu, áp dụng từ tháng " + thang(m) + ". Sổ Vận Hành cũng tính theo số này.");
+          try { loadPayroll(); loadCutoffCard(); loadNotices(); } catch(e){ console.error(e); }
+        });
+      }).catch(function(e){ console.error(e); btn.disabled = false; showToast("lcd-toast2", "err", "Chưa lưu được: " + (e.message || e)); });
+    }
+    function lichSu(){
+      $("lcd-su").innerHTML = payCfgRows.length ? payCfgRows.slice().reverse().map(function(r){
+        var truoc = pay27Cfg(payCfgRows.filter(function(x){ return +x.id < +r.id; }), r.tu_thang), sau = pay27Cfg([r], r.tu_thang), t = new Date(r.created_at);
+        return '<details style="font-size:13px;margin:4px 0;"><summary style="cursor:pointer;">' + fmtDate(dateStr(t)) + " " + pad2(t.getHours()) + ":" + pad2(t.getMinutes()) + ' · từ tháng ' + thang(r.tu_thang) + ' · đổi ' + khac(truoc, sau).length + ' số' +
+          (r.ghi_chu ? ' · ' + escapeHtml(r.ghi_chu) : '') + '</summary><ul style="margin:4px 0;padding-left:18px;">' + doiHtml(truoc, sau) + '</ul></details>';
+      }).join("") : '<p class="hint" style="margin:0;">Chưa sửa lần nào, đang dùng số gốc của quy chế 1/2027.</p>';
+    }
+    $("lcd-open").addEventListener("click", function(){ this.hidden = true; $("lcd-toast").className = "toast"; $("lcd-lock").hidden = false; $("lcd-pin").focus(); });
+    $("lcd-lock").addEventListener("submit", function(e){
+      e.preventDefault();
+      var p = $("lcd-pin").value, btn = $("lcd-go");
+      if(!/^\d{4}$/.test(p)){ showToast("lcd-toast", "err", "Nhập đủ 4 số."); return; }
+      btn.disabled = true;
+      Promise.all([rpc("payroll_pin_check", { p_pin: p }), payCfgLoad(true)]).then(function(r){
+        $("lcd-pin").value = "";
+        if(!r[0].ok){ showToast("lcd-toast", "err", loiPin(r[0])); return; }
+        if(payCfgErr){ showToast("lcd-toast", "err", "Không đọc được bộ số hiện tại, thử lại."); return; }
+        pin = p; $("lcd-lock").hidden = true; $("lcd-toast").className = "toast"; giuMo(); ve();
+      }).catch(function(e2){ console.error(e2); showToast("lcd-toast", "err", "Không kiểm được mã PIN: " + (e2.message || e2)); })
+        .then(function(){ btn.disabled = false; });
+    });
+    var box = document.querySelector(".lcd");
+    box.addEventListener("click", function(e){
+      if(pin) giuMo();
+      if(e.target.closest("[data-lcd-close]")){ khoa(); $("lcd-toast").className = "toast"; return; }
+      if(e.target.id === "lcd-xem") xem();
+    });
+    box.addEventListener("input", function(e){
+      if(pin) giuMo();
+      if(e.target.hasAttribute("data-k")){ $("lcd-truoc").innerHTML = ""; doc(); }
+    });
+    box.addEventListener("change", function(e){ if(e.target.id === "lcd-thang") dien(); });
+    box.addEventListener("submit", function(e){
+      if(e.target.id !== "lcd-doi") return;
+      e.preventDefault();
+      var a = $("lcd-moi").value, b = $("lcd-moi2").value;
+      if(!/^\d{4}$/.test(a)){ showToast("lcd-toast3", "err", "PIN mới phải đủ 4 số."); return; }
+      if(a !== b){ showToast("lcd-toast3", "err", "Hai lần nhập không giống nhau."); return; }
+      rpc("payroll_pin_change", { p_pin: pin, p_moi: a }).then(function(r){
+        if(!r.ok){ showToast("lcd-toast3", "err", loiPin(r)); return; }
+        pin = a; $("lcd-moi").value = $("lcd-moi2").value = ""; showToast("lcd-toast3", "ok", "Đã đổi mã PIN.");
+      }).catch(function(e2){ console.error(e2); showToast("lcd-toast3", "err", "Chưa đổi được: " + (e2.message || e2)); });
+    });
+    $("staff-chips").addEventListener("click", function(){ setTimeout(function(){ if($("hrcard").hidden) khoa(); }, 0); });   // đóng bảng Nhân sự là khoá lại
+  })();
   /* ================= HẾT MÀN LƯƠNG TỪ 1/2027 ================= */
 
   function payNewPct(x){ return x === null ? "—" : (x * 100).toFixed(2).replace(".", ",") + "%"; }
@@ -4539,15 +4772,16 @@
   function renderCutoffCard(S){
     var out = S.out, Y = out.Y, have = out.Y - out.X;
     cutDays = out.days16 || [];
+    $("cut-title").textContent = "Đơn trước " + S.cfg.gioChot + "h";
     var mon = "Tháng " + (+thisMonthStr().slice(5, 7));
     if(!out.mau16){
       $("cut-sum").innerHTML = '<span>' + mon + ', cả kho: chưa có số liệu</span>';
     } else {
       var cls = out.pass16 ? "good" : "crit", tag27 = "";
       if(S.p27){
-        var tr = out.tu16 / out.mau16;
-        cls = tr < 0.01 ? "good" : (tr <= 0.03 ? "" : "crit");
-        tag27 = tr < 0.01 ? "Đang đạt thưởng" : (tr <= 0.03 ? "Không thưởng, không phạt" : "Đang bị phạt, vượt " + Math.floor(out.tu16 - 0.03 * out.mau16 + 1e-9) + " điểm");
+        var tl = pay27TreLoai(true, out.tu16, out.mau16, S.cfg);
+        cls = { thuong: "good", giua: "", phat: "crit" }[tl];
+        tag27 = tl === "thuong" ? "Đang đạt thưởng" : (tl === "giua" ? "Không thưởng, không phạt" : "Đang bị phạt, vượt " + Math.floor(out.tu16 - S.cfg.treB / 100 * out.mau16 + 1e-9) + " điểm");
       }
       $("cut-sum").innerHTML = '<span><b>' + mon + ', cả kho:</b> <span class="rate ' + cls + '">' + cutPct(out.tu16, out.mau16) + ' trễ</span> ' +
         '<span class="cnt">(' + out.tu16 + ' điểm trễ / ' + out.mau16 + ' đơn)</span></span>' +
@@ -4555,14 +4789,14 @@
           : "Số xem thử · tính thưởng từ tháng 12") + '</span>';
     }
     $("cut-note").textContent = Y === 0 ? "Tháng này chưa có ngày nào để tính."
-      : (S.p27 ? "Dưới 1% cả tháng thì có thưởng, trên 3% thì phạt theo điểm vượt. Hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, trễ từ 1 ngày trở lên 2 điểm mỗi ngày còn tồn; đơn gửi bù chưa tích đi: 2 điểm mỗi ngày, tính ngay từ ngày đầu" : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm") + "; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
+      : (S.p27 ? "Dưới " + pay27Pct(S.cfg.treA) + " cả tháng thì có thưởng, trên " + pay27Pct(S.cfg.treB) + " thì phạt theo điểm vượt. Hãng chưa lấy lúc 20:00: ngày đầu " + S.cfg.diem1 + " điểm, trễ từ 1 ngày trở lên " + S.cfg.diemTon + " điểm mỗi ngày còn tồn; đơn gửi bù chưa tích đi: " + S.cfg.diemBu + " điểm mỗi ngày, tính ngay từ ngày đầu" : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm") + "; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
         (out.nSpecial ? ", " + out.nSpecial + " ngày đặc biệt không tính" : "") + ". Bấm vào một ngày để xem đơn trễ.";
     renderCutoffGrid();
     if(cutSel) loadCutoffDetail();
   }
   function renderCutoffGrid(){
     $("cut-grid").innerHTML = cutDays.map(function(x){
-      var off = x.special || x.missing, bad = !off && x.mau > 0 && (x.ds.slice(0, 7) >= PAY27_FROM ? 100 * x.tu > 3 * x.mau : 100 * x.tu >= pn16Pct(x.ds.slice(0, 7)) * x.mau);
+      var off = x.special || x.missing, bad = !off && x.mau > 0 && (x.ds.slice(0, 7) >= PAY27_FROM ? pay27TreLoai(true, x.tu, x.mau, pay27Cfg(payCfgRows, x.ds.slice(0, 7))) === "phat" : 100 * x.tu >= pn16Pct(x.ds.slice(0, 7)) * x.mau);
       var title = x.special ? (pnSundayOff(x.ds) ? "Chủ nhật, không tính" : "Ngày đặc biệt, không tính") : (x.missing ? "Chưa có số liệu" : x.tu + " điểm trễ / " + x.mau + " đơn đến hạn");
       return '<button type="button" class="cut-day' + (off ? " off" : "") + (bad ? " bad" : "") + (x.ds === cutSel ? " sel" : "") + '" data-day="' + x.ds + '" title="' + title + '">' +
         '<span class="d">' + (+x.ds.slice(8)) + '</span><span class="p">' + (x.special ? "—" : (x.missing ? "?" : cutPct(x.tu, x.mau))) + '</span></button>';
