@@ -542,6 +542,7 @@
           <option value="live">NV live (lương ở sheet riêng)</option>
           <option value="khac">Khác</option>
         </select>
+        <select id="hr-loai" style="max-width:130px;" title="Dùng cho lương từ 1/2027"><option value="part">Part-time</option><option value="full">Full-time</option></select>
         <label class="sub" style="margin:0;">Vào làm</label><input type="date" id="hr-start" />
         <label class="sub" style="margin:0;">Nghỉ việc</label><input type="date" id="hr-quit" />
         <button class="btn" id="hr-save" style="width:auto;margin-top:0;">Thêm</button>
@@ -1064,6 +1065,19 @@
       <div class="kpi-grid" id="paynew-kpi"></div>
       <div id="paynew-people"><div class="empty-state">Đang tải…</div></div>
       <div id="paynew-rates" hidden></div>
+      <details class="card" id="paynote" hidden open style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày nghỉ, tăng ca, cộng trừ tay</summary>
+        <p class="sub" style="margin:10px 0;">Nghỉ quá 3 ngày trong tháng mới trừ lương, nhưng nghỉ 1 ngày là mất chuyên cần. Gói sai màu giấy: chọn "Trừ tiền", nhập giá nhập.</p>
+        <div id="pn-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="pn-ten" style="max-width:140px;"></select>
+          <input type="date" id="pn-ngay" />
+          <select id="pn-loai" style="max-width:190px;"><option value="nghi">Nghỉ</option><option value="tang_ca">Tăng ca</option><option value="thieu_anh">Thiếu ảnh dọn kho (full-time)</option><option value="tru">Trừ tiền</option><option value="cong">Cộng tiền</option></select>
+          <input type="text" id="pn-so" inputmode="decimal" style="max-width:130px;" />
+          <input type="text" id="pn-note" placeholder="Ghi chú…" style="flex:1;min-width:140px;" />
+          <button class="btn" id="pn-save" style="width:auto;margin-top:0;">Lưu</button>
+        </div>
+        <div class="toast" id="pn-toast"></div>
+        <div id="pn-list" style="margin-top:10px;"></div>
+      </details>
       <details class="card" id="paynew-special" hidden style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày đặc biệt (chỉ quản lý)</summary>
         <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1118,7 +1132,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 f (Tổng quan: bố cục thẻ mới, cảnh báo vật tư)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 g (lương từ 1/2027: part-time / full-time)</span></p>
 </div>
 
 <script>
@@ -3210,7 +3224,7 @@
       // đợi tới lúc chốt lương mới biết đã vượt ngưỡng.
       var khoVanDenom = outboundRows.length;   // chỉ đơn ĐI — lỗi Kho vận sinh lúc đóng đơn gửi đi (chủ shop chốt 29/10/2026)
       var khoVanRate = khoVanDenom ? errKhoVan / khoVanDenom : null;
-      var rateCls = khoVanRate === null ? "" : (khoVanRate < 0.005 ? "good" : (khoVanRate <= 0.01 ? "warn" : "crit"));
+      var rateCls = errRateCls(khoVanRate);
       /* Bố cục anh Minh chốt 22/12/2026: 2 ô đơn có nền màu; lỗi shop gộp tỷ lệ kho vận (trái %, phải số lỗi);
          lỗi nhân viên gộp 1 thẻ, % là số chính; khiếu nại + lỗi chưa tra được xếp chồng, nhỏ; cảnh báo vật tư.
          Các ô có id điền sau, ô nào có số thì tự điền ô đó. */
@@ -3248,6 +3262,12 @@
      vào thẻ, không chặn phần còn lại của Tổng quan.
      Chỉ đếm lỗi KHO VẬN: lỗi sản phẩm là của nhà cung cấp, lỗi khách quan là của
      khách — không phải việc của người đóng đơn. */
+  // màu tỷ lệ lỗi theo quy chế của tháng này (Tổng quan luôn xem tháng hiện tại); từ 1/2027: 0,3% và 0,5%
+  function errRateCls(rate){
+    if(rate === null) return "";
+    if(thisMonthStr() >= PAY27_FROM) return rate < 0.003 ? "good" : (rate <= 0.005 ? "warn" : "crit");
+    return rate < 0.005 ? "good" : (rate <= 0.01 ? "warn" : "crit");
+  }
   function renderStaffErrorCards(errRows, outRows){
     var box = $("dash-staff"), untracedEl = $("dash-untraced");
     var khoVanRows = (errRows || []).filter(function(e){ return e.error_type === "kho_van"; });
@@ -3300,7 +3320,7 @@
         var sc = scanned[k] || { rieng: 0, chung: 0 };
         var den = sc.rieng + sc.chung / 2;   // chỉ đơn ĐI của chính người đó — lỗi giao thiếu/giao nhầm sinh lúc đóng đơn gửi đi, không liên quan đơn hoàn (chủ shop chốt 29/10/2026)
         var rate = den ? s.total / den : null;
-        var cls = rate === null ? "" : (rate < 0.005 ? "good" : (rate <= 0.01 ? "warn" : "crit"));
+        var cls = errRateCls(rate);
         var vn = function(n){ return String(n).replace(".", ","); };   // 17.5 -> 17,5
         var loi = s.total ? vn(s.total)+" lỗi: thiếu <b>"+vn(s.thieu)+"</b> · nhầm <b>"+vn(s.nham)+"</b>" + (s.khac ? " · khác <b>"+vn(s.khac)+"</b>" : "") : "0 lỗi";
         return '<div class="st"><div class="st-top"><span class="nm">'+escapeHtml(s.name)+'</span>' +
@@ -3481,7 +3501,7 @@
       ["payroll-kpi","payroll-people","payroll-oldhow"].forEach(function(id){ $(id).style.display = era ? "none" : ""; });
       if(era){
         var hiEra = payIsHighSeason(+mEra.slice(5, 7));
-        $("payroll-season").textContent = (hiEra ? "Mùa cao điểm" : "Mùa thấp điểm") + " · quỹ cứng cả kho " +
+        $("payroll-season").textContent = mEra >= PAY27_FROM ? "Quy chế từ 1/2027 · part-time " + payMoney(PAY27.part.cung) + ", full-time " + payMoney(PAY27.full.cung) + " mỗi tháng" : (hiEra ? "Mùa cao điểm" : "Mùa thấp điểm") + " · quỹ cứng cả kho " +
           payMoney(payNewFund(hiEra, 1)) + " nếu 1 bạn, " + payMoney(payNewFund(hiEra, 2)) + " từ 2 bạn";
         loadPayrollNew(); return;
       }
@@ -3702,7 +3722,7 @@
           var off = r.ngay_nghi_viec && r.ngay_nghi_viec < todayStr();
           return '<tr'+(off ? ' style="opacity:.55;"' : '')+'>' +
             '<td><b>'+escapeHtml(r.ten || "")+'</b>'+(r.ghi_chu ? '<br><span class="sub">'+escapeHtml(r.ghi_chu)+'</span>' : '')+'</td>' +
-            '<td>'+escapeHtml(HR_ROLES[r.chuc_vu] || r.chuc_vu || "")+'</td>' +
+            '<td>'+escapeHtml(HR_ROLES[r.chuc_vu] || r.chuc_vu || "")+(r.chuc_vu === "dong_don" ? " · "+(r.loai_hd === "full" ? "Full-time" : "Part-time") : "")+'</td>' +
             '<td class="tabular">'+(r.ngay_vao_lam ? fmtDate(r.ngay_vao_lam) : "—")+'</td>' +
             '<td class="tabular">'+(r.ngay_nghi_viec ? fmtDate(r.ngay_nghi_viec) : "còn làm")+'</td>' +
             '<td style="white-space:nowrap;"><button class="btn ghost small" data-hr-edit="'+r.id+'">Sửa</button> ' +
@@ -3714,13 +3734,13 @@
   }
   function hrFormReset(){
     hrEditId = null;
-    $("hr-name").value = ""; $("hr-role").value = "dong_don";
+    $("hr-name").value = ""; $("hr-role").value = "dong_don"; $("hr-loai").value = "part";
     $("hr-start").value = ""; $("hr-quit").value = "";
     $("hr-save").textContent = "Thêm"; $("hr-cancel").hidden = true;
   }
   function hrFill(r){
     hrEditId = r.id;
-    $("hr-name").value = r.ten || ""; $("hr-role").value = r.chuc_vu || "dong_don";
+    $("hr-name").value = r.ten || ""; $("hr-role").value = r.chuc_vu || "dong_don"; $("hr-loai").value = r.loai_hd === "full" ? "full" : "part";
     $("hr-start").value = r.ngay_vao_lam || ""; $("hr-quit").value = r.ngay_nghi_viec || "";
     $("hr-save").textContent = "Lưu"; $("hr-cancel").hidden = false;
     try { $("hr-name").scrollIntoView({ block: "nearest" }); } catch(e){}
@@ -3737,6 +3757,9 @@
     var dup = (hrRows || []).filter(function(r){ return String(r.ten||"").trim().toLowerCase() === ten.toLowerCase() && r.id !== hrEditId; })[0];
     if(dup){ showToast("hr-toast", "err", 'Đã có "'+dup.ten+'" trong danh sách — bấm Sửa ở dòng đó.'); return; }
     var fields = { ten: ten, chuc_vu: role, ngay_vao_lam: vao, ngay_nghi_viec: nghi };
+    var coLoai = hrRows.some(function(r){ return "loai_hd" in r; });   // cột thêm bằng 08-luong-2027.sql; chưa chạy thì bỏ qua
+    if(coLoai) fields.loai_hd = $("hr-loai").value;
+    else if($("hr-loai").value === "full"){ showToast("hr-toast", "err", "Chưa lưu được full-time: chạy file 08-luong-2027.sql trong Supabase trước."); return; }
     var job = hrEditId ? patchById(T_STAFF, hrEditId, fields) : insertRow(T_STAFF, fields);
     $("hr-save").disabled = true;
     job.then(function(){
@@ -3913,6 +3936,98 @@
   }
   /* PAYNEW-CORE-END */
 
+  /* PAY27-CORE-START — LƯƠNG KHO TỪ 1/2027 (chủ shop chốt 22/12/2026). Hàm thuần, có 2 BẢN GIỐNG HỆT:
+     sokho-luong-moi/index.html và init.js (Sổ Vận Hành). Sửa bản này thì chép sang bản kia.
+     Quy chế: .claude/shared/reference_luong_nhan_vien_kho.md + luong-kho-ban-du-phong-part-full.md */
+  var PAY27_FROM = "2027-01";
+  var PAY27 = {
+    part: { ten: "Part-time", cung: 2500000, ngay: 83000, thuViec: 41500, ganBo: 150000, loi1: 400000, loi2: 300000, phatLoi: 20000, tre: 200000, chuyenCan: 200000, canAnh: false },
+    full: { ten: "Full-time", cung: 5000000, ngay: 167000, thuViec: 83000, ganBo: 200000, loi1: 500000, loi2: 300000, phatLoi: 30000, tre: 300000, chuyenCan: 300000, canAnh: true }
+  };
+  var PAY27_DON = 100, PAY27_HOAN = 1000, PAY27_TANG_CA = 25000, PAY27_PHAT_TRE = 5000, PAY27_PHEP = 3;
+  /* c = { ym, D, chuaHet (tháng chưa kết thúc), tu, mau, du16 (có số liệu trễ), le:{ngày:true}, coGhi (đọc được bảng ghi nghỉ/tăng ca),
+           ghi:[{ngay,ten,loai,so,ghi_chu}] }
+     P = [{ key (tên chữ thường), loaiHD, ngayVao, joinDay, startDay, endDay, days:{ngày:true}, rieng, chung, hoan, don2, loi2 }]
+     Ghi kết quả vào p.p27 và p.total. */
+  function pay27Compute(P, c){
+    var y = +c.ym.slice(0, 4), mon = +c.ym.slice(5, 7), D = c.D;
+    function iso(d){ return c.ym + "-" + (d < 10 ? "0" : "") + d; }
+    function dayNo(s){ return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000; }
+    P.forEach(function(p){
+      var f = (!p.joinDay || p.joinDay <= 1) ? 1 : 0;          // vào giữa tháng: tháng đầu chưa thưởng, chưa phạt
+      p.heSo = f && p.endDay < D ? 0.5 : f;                    // nghỉ việc giữa tháng: thưởng chia 2
+    });
+    var nChia = P.filter(function(p){ return p.heSo > 0; }).length;
+    // trễ: tính chung cả kho, chia đều cho các bạn đủ điều kiện
+    var vuotTre = Math.max(0, Math.floor(c.tu - 0.03 * c.mau + 1e-9));
+    P.forEach(function(p){
+      var L = PAY27[p.loaiHD === "full" ? "full" : "part"], r = { L: L, nChia: nChia }, d;
+      // lương cứng: đủ tháng thì đúng mức tháng; thử việc 3 ngày đầu tính riêng; vào/nghỉ giữa tháng tính theo ngày
+      var from = p.joinDay || p.startDay || 1, thu = 0, thuong = 0;
+      for(d = from; d <= p.endDay; d++){
+        if(p.ngayVao && dayNo(iso(d)) - dayNo(p.ngayVao) < 3) thu++; else thuong++;
+      }
+      r.ngayThu = thu; r.ngayThuong = thuong;
+      r.cung = L.cung * thuong / D + L.thuViec * thu;
+      // phần quản lý ghi tay
+      var nghi = {}, anh = {}; r.gio = 0; r.cong = 0; r.tru = 0;
+      (c.ghi || []).forEach(function(g){
+        if(String(g.ten || "").trim().toLowerCase() !== p.key) return;
+        var so = +g.so || 0;
+        if(g.loai === "nghi") nghi[g.ngay] = true;
+        else if(g.loai === "thieu_anh") anh[g.ngay] = true;
+        else if(g.loai === "tang_ca") r.gio += so;
+        else if(g.loai === "cong") r.cong += so;
+        else if(g.loai === "tru") r.tru += so;
+      });
+      r.nghi = Object.keys(nghi).sort(); r.thieuAnh = Object.keys(anh).sort();
+      r.truNghi = Math.min(r.cung, Math.max(0, r.nghi.length - PAY27_PHEP) * L.ngay);
+      // ngày lễ có quét đơn: cộng thêm 1 ngày lương cứng (thành x2)
+      r.le = Object.keys(c.le || {}).filter(function(ds){
+        var dd = +ds.slice(8); return ds.slice(0, 7) === c.ym && dd >= from && dd <= p.endDay && p.days[ds] && !nghi[ds];
+      }).sort();
+      r.tienLe = r.le.length * L.ngay;
+      r.tienDon = PAY27_DON * p.don2 / 2;                      // đơn chung = 0,5 đơn mỗi bạn
+      r.tienHoan = PAY27_HOAN * p.hoan;
+      r.tangCa = Math.round(r.gio * PAY27_TANG_CA);
+      // lỗi kho vận, so bằng số nguyên: loi2 / don2 với 0,1% · 0,3% · 0,5%
+      r.vuotLoi = 0; r.loi = 0; r.loiMuc = "chưa có đơn nào";
+      if(p.don2 > 0){
+        if(1000 * p.loi2 < p.don2){ r.loi = L.loi1 * p.heSo; r.loiMuc = "dưới 0,1%"; }
+        else if(1000 * p.loi2 < 3 * p.don2){ r.loi = L.loi2 * p.heSo; r.loiMuc = "từ 0,1% đến dưới 0,3%"; }
+        else if(1000 * p.loi2 <= 5 * p.don2){ r.loiMuc = "từ 0,3% đến 0,5%"; }
+        else {
+          r.vuotLoi = Math.floor((p.loi2 - 0.005 * p.don2) / 2 + 1e-9);
+          r.loi = p.heSo > 0 ? 0 - L.phatLoi * r.vuotLoi : 0; r.loiMuc = "trên 0,5%";
+        }
+      }
+      // trễ và chuyên cần chỉ chốt khi hết tháng
+      r.tre = 0; r.vuotTre = vuotTre;
+      r.treMuc = !c.du16 ? "" : (c.mau === 0 || 100 * c.tu < c.mau) ? "dưới 1%" : (100 * c.tu <= 3 * c.mau ? "từ 1% đến 3%" : "trên 3%");
+      r.treDuKien = 0;
+      if(c.du16 && p.heSo > 0){
+        if(r.treMuc === "dưới 1%") r.treDuKien = L.tre * p.heSo / nChia;
+        else if(r.treMuc === "trên 3%") r.treDuKien = -PAY27_PHAT_TRE * vuotTre / nChia;
+      }
+      if(!c.chuaHet) r.tre = r.treDuKien;
+      r.ccDat = p.heSo === 1 && c.coGhi && r.nghi.length === 0 && (!L.canAnh || r.thieuAnh.length === 0);
+      r.chuyenCan = r.ccDat && !c.chuaHet ? L.chuyenCan : 0;
+      // gắn bó: cộng dồn từng tháng làm đủ trong quý (từ 1/2027), trả cùng lương tháng cuối quý
+      var cuoiQuy = Math.ceil(mon / 3) * 3; r.gbThang = 0; r.cuoiQuy = cuoiQuy;
+      if(p.ngayVao && p.endDay >= D){
+        for(d = cuoiQuy - 2; d <= mon; d++){
+          if(p.ngayVao <= y + "-" + (d < 10 ? "0" : "") + d + "-01") r.gbThang++;
+        }
+      }
+      r.gbDon = r.gbThang * L.ganBo;
+      r.ganBo = mon === cuoiQuy && !c.chuaHet ? r.gbDon : 0;
+      p.p27 = r;
+      p.total = Math.round(r.cung - r.truNghi + r.tienLe + r.tienDon + r.tienHoan + r.tangCa + r.loi + r.tre + r.chuyenCan + r.ganBo + r.cong - r.tru);
+    });
+    return P;
+  }
+  /* PAY27-CORE-END */
+
   // Tra ngược mã lỗi -> dòng quét đơn đi (staff + co_staff). Cùng cách tra như fetchPackerByCodes (mã vận đơn, rồi bắc cầu qua Sapo
   // cho mã đơn hàng) nhưng trả cả người đóng cùng. Không sửa hàm cũ.
   function fetchPackerInfoByCodes(codes){
@@ -3983,7 +4098,8 @@
       (isCurrentMonth || isFutureMonth) ? Promise.resolve({}) : payScannedNames(payShiftMonth(year, mon, 1)),
       sbGetAll(T_SPECIAL+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,loai,ghi_chu&order=ngay.asc").catch(function(){ return null; }),
       sbGetAll(T_CUTOFF+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=ngay,san,mau_so,tu_so,trang_thai&order=id.asc").catch(function(){ return null; }),
-      hrLoad()
+      hrLoad(),
+      m >= PAY27_FROM ? sbGetAll(T_PAYNOTES+"?ngay=gte."+range.start+"&ngay=lte."+range.end+"&select=*&order=ngay.asc,id.asc").catch(function(){ return null; }) : Promise.resolve(null)
     ]).then(function(res){
       var khoVan = (res[2] || []).filter(function(e){ return e.error_type === "kho_van"; });
       if(!withErrors) return { res: res, khoVan: khoVan, info: {} };
@@ -4038,6 +4154,7 @@
         p.endDay = p.quitDay || D;
         p.periodDays = Math.max(0, p.endDay - p.startDay + 1);
         p.ngayVao = vao;
+        p.loaiHD = r.loai_hd || "part";                                        // từ 1/2027: part-time / full-time
         p.fromDir = true;
         addPerson(p);
       });
@@ -4088,7 +4205,14 @@
         D: D, high: payIsHighSeason(mon), ym: m, lastDay: lastDay, isCurrentMonth: isCurrentMonth,
         year: year, mon: mon, special: specialFlags, cutoff: cutoffMap, people: people
       });
-      return { m: m, mon: mon, D: D, out: out, pairs: pairs, untraced: untraced, isCurrentMonth: isCurrentMonth, lastDay: lastDay,
+      var p27 = m >= PAY27_FROM, notes = d.res[8], leMap = {};
+      if(p27){                                                   // từ 1/2027: quy chế part-time / full-time thay các khoản tiền ở trên
+        Object.keys(specialMap).forEach(function(k){ if(specialMap[k].loai === "le") leMap[k] = true; });
+        pay27Compute(people, { ym: m, D: D, chuaHet: isCurrentMonth || isFutureMonth, tu: out.tu16, mau: out.mau16, du16: out.h16state === "du" && out.mau16 > 0,
+                               le: leMap, coGhi: notes !== null, ghi: notes || [] });
+        out.pass16 = out.mau16 === 0 || 100 * out.tu16 < out.mau16;
+      }
+      return { p27: p27, notes: notes, chuaHet: isCurrentMonth || isFutureMonth, m: m, mon: mon, D: D, out: out, pairs: pairs, untraced: untraced, isCurrentMonth: isCurrentMonth, lastDay: lastDay,
                cutoffMap: cutoffMap, specialFlags: specialFlags,
                specialRows: Object.keys(specialMap).sort().map(function(k){ return specialMap[k]; }),
                tablesMissing: (special === null || cutRows === null) };
@@ -4109,14 +4233,127 @@
       $("paynew-people").innerHTML = '<div class="card"><div class="empty-state">Không tính được lương: '+escapeHtml(err.message || err)+'</div></div>';
     });
   }
+
+  /* ================= MÀN LƯƠNG TỪ 1/2027 (chủ shop chốt 22/12/2026) ================= */
+  var T_PAYNOTES = "warehouse_payroll_notes";     // ngày nghỉ / thiếu ảnh / tăng ca / cộng trừ tay (SQL: 08-luong-2027.sql)
+  var PG_LOAI = { nghi: "Nghỉ", thieu_anh: "Thiếu ảnh dọn kho", tang_ca: "Tăng ca", tru: "Trừ tiền", cong: "Cộng tiền" };
+  function pay27Days(arr){ return arr.map(function(ds){ return +ds.slice(8); }).join(", "); }
+  function pay27Signed(n){ return n > 0 ? "+" + payMoney(n) : (n < 0 ? "−" + payMoney(-n) : "0đ"); }
+  function pay27Render(S){
+    var out = S.out, list = out.people, sum = 0, tam = S.chuaHet;
+    list.forEach(function(p){ sum += p.total; });
+    var vn = function(n){ return String(Math.round(n * 100) / 100).replace(".", ","); };
+    var rate = out.mau16 ? out.tu16 / out.mau16 : null;
+    $("paynew-kpi").innerHTML =
+      '<div class="kpi"><span class="lbl">Tổng lương tháng' + (tam ? " (tạm tính)" : "") + '</span><span class="val tabular">' + payMoney(sum) + '</span>' +
+        '<span class="foot">' + list.length + ' bạn · dùng cho P&amp;L</span></div>' +
+      '<div class="kpi"><span class="lbl">Trễ đơn đặt trước 16h (cả kho)</span><span class="val tabular ' + (rate === null ? "" : (rate < 0.01 ? "good" : (rate <= 0.03 ? "warn" : "crit"))) + '">' + payNewPct(rate) + '</span>' +
+        '<span class="foot">' + (rate === null ? "chưa có số liệu" : out.tu16 + " lượt trễ / " + out.mau16 + " đơn") + (out.X ? " · bỏ qua " + out.X + "/" + out.Y + " ngày thiếu dữ liệu" : "") + '</span></div>' +
+      (S.untraced ? '<div class="kpi"><span class="lbl">Lỗi chưa tra được người</span><span class="val tabular warn">' + S.untraced + '</span><span class="foot">không trừ của ai</span></div>' : '');
+    $("paynew-people").innerHTML = (S.notes === null ? '<div class="card"><div class="empty-state">⚠️ Chưa có chỗ lưu ngày nghỉ, tăng ca: chạy file <b>08-luong-2027.sql</b> trong Supabase. Trước khi chạy, sổ chưa trừ ngày nghỉ và chưa tính chuyên cần.</div></div>' : '') +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">' + list.map(function(p){
+      var r = p.p27, L = r.L;
+      var row = function(label, hint, value){
+        return '<div class="pay-row"><span class="pay-label">' + label + (hint ? '<span class="sub" style="display:block;margin:0;">' + hint + '</span>' : '') + '</span><span class="pay-value tabular">' + value + '</span></div>';
+      };
+      var moi = p.heSo === 0 ? " · mới vào giữa tháng: chưa thưởng, chưa phạt" : (p.heSo === 0.5 ? " · nghỉ giữa tháng: thưởng chia 2" : "");
+      var chuaDanhDau = [];   // ngày không quét gì mà quản lý chưa ghi nghỉ: nhắc kiểm tra, không tự trừ
+      for(var d = p.joinDay || p.startDay || 1; d <= Math.min(p.endDay, S.lastDay); d++){
+        var ds = S.m + "-" + pad2(d);
+        if(!p.days[ds] && r.nghi.indexOf(ds) < 0) chuaDanhDau.push(d);
+      }
+      var ccHint = S.notes === null ? "chưa có bảng ghi ngày nghỉ" : (p.heSo !== 1 ? "chưa làm đủ tháng" :
+        (r.nghi.length ? "có nghỉ ngày " + pay27Days(r.nghi) : (L.canAnh && r.thieuAnh.length ? "thiếu ảnh ngày " + pay27Days(r.thieuAnh) : (tam ? "đang đủ điều kiện" : "không nghỉ ngày nào" + (L.canAnh ? ", đủ ảnh" : "")))));
+      return '<div class="card"><div class="card-head" style="align-items:flex-start;"><div><h2>' + escapeHtml(p.name) + '</h2>' +
+          '<span class="sub" style="margin:0;">' + L.ten + ' · quét đơn ' + p.nc + ' ngày' + (p.fromDir === false ? ' · <b>chưa khai nhân sự</b>' : '') + '</span></div>' +
+          '<div class="tabular" style="font-size:22px;font-weight:600;white-space:nowrap;">' + payMoney(p.total) + '</div></div>' +
+        row("Lương cứng", r.ngayThu || p.endDay < S.D || p.heSo === 0 ? r.ngayThuong + " ngày thường" + (r.ngayThu ? " + " + r.ngayThu + " ngày thử việc × " + payMoney(L.thuViec) : "") : "đủ tháng", payMoney(r.cung)) +
+        row("Ngày nghỉ", r.nghi.length ? "nghỉ " + r.nghi.length + " ngày (" + pay27Days(r.nghi) + "), được nghỉ " + PAY27_PHEP + " ngày" : "không nghỉ ngày nào", pay27Signed(-r.truNghi)) +
+        (r.le.length ? row("Đi làm ngày lễ", "ngày " + pay27Days(r.le) + " × " + payMoney(L.ngay), pay27Signed(r.tienLe)) : "") +
+        row("Tiền đơn", p.rieng + " riêng" + (p.chung ? " + " + p.chung + " chung × 0,5" : "") + " × " + payMoney(PAY27_DON), payMoney(r.tienDon)) +
+        row("Tích hoàn", p.hoan + " kiện × " + payMoney(PAY27_HOAN), payMoney(r.tienHoan)) +
+        (r.gio ? row("Tăng ca", vn(r.gio) + " giờ × " + payMoney(PAY27_TANG_CA), payMoney(r.tangCa)) : "") +
+        row("Tỉ lệ đóng đơn sai", vn(p.loi2 / 2) + " lỗi / " + vn(p.don2 / 2) + " đơn = " + payNewPct(p.don2 ? p.loi2 / p.don2 : null) + ", " + r.loiMuc +
+            (r.vuotLoi ? ": vượt " + r.vuotLoi + " đơn × " + payMoney(L.phatLoi) : "") + moi, pay27Signed(r.loi)) +
+        row("Hoàn thành đơn trong ngày", (r.treMuc ? "trễ " + payNewPct(rate) + ", " + r.treMuc : "chưa có số liệu") + (r.treMuc === "trên 3%" ? ": vượt " + r.vuotTre + " đơn × " + payMoney(PAY27_PHAT_TRE) : "") +
+            (r.nChia > 1 ? " · chia đều " + r.nChia + " bạn" : "") + (tam && r.treMuc ? " · đang là " + pay27Signed(r.treDuKien) : "") + moi, tam ? "chốt cuối tháng" : pay27Signed(r.tre)) +
+        row("Chuyên cần", ccHint, tam ? "chốt cuối tháng" : pay27Signed(r.chuyenCan)) +
+        row("Gắn bó", !p.ngayVao ? "chưa khai ngày vào làm" : (r.gbThang ? "đã cộng dồn " + payMoney(r.gbDon) + " (" + r.gbThang + " tháng), trả cùng lương tháng " + r.cuoiQuy : "chưa làm đủ tháng nào trong quý"), r.ganBo ? pay27Signed(r.ganBo) : "0đ") +
+        (r.cong ? row("Cộng thêm", "xem mục ghi tay bên dưới", pay27Signed(r.cong)) : "") +
+        (r.tru ? row("Trừ tay", "xem mục ghi tay bên dưới", pay27Signed(-r.tru)) : "") +
+        (chuaDanhDau.length ? '<p class="hint" style="margin:8px 0 0;">Không quét đơn nào ngày ' + chuaDanhDau.join(", ") + '. Nếu là ngày nghỉ thì quản lý ghi ở mục bên dưới, sổ không tự trừ.</p>' : '') +
+      '</div>';
+    }).join("") + '</div>';
+    $("paynew-rates").innerHTML = "";
+    payNewRenderSpecial(S);
+    pay27RenderNotes(S);
+  }
+  function pay27RenderNotes(S){
+    var isMgr = false;
+    try { isMgr = payIsManager(state.staffName); } catch(e){}
+    var el = $("paynote"), rows = S.notes || [];
+    el.hidden = !S.p27 || S.notes === null;
+    if(el.hidden) return;
+    $("pn-form").hidden = !isMgr;
+    var sel = $("pn-ten"), cu = sel.value;
+    sel.innerHTML = S.out.people.map(function(p){ return '<option>' + escapeHtml(p.name) + '</option>'; }).join("");
+    if(cu) sel.value = cu;
+    if(!sel.value && sel.options.length) sel.selectedIndex = 0;
+    if(!$("pn-ngay").value || $("pn-ngay").value.slice(0, 7) !== S.m) $("pn-ngay").value = S.m === thisMonthStr() ? todayStr() : S.m + "-01";
+    $("pn-list").innerHTML = rows.length ? '<div class="twrap"><table><thead><tr><th>Ngày</th><th>Bạn</th><th>Loại</th><th>Số</th><th>Ghi chú</th><th></th></tr></thead><tbody>' + rows.map(function(r){
+      return '<tr><td>' + fmtDate(r.ngay) + '</td><td>' + escapeHtml(r.ten) + '</td><td>' + escapeHtml(PG_LOAI[r.loai] || r.loai) + '</td><td class="tabular">' +
+        (r.loai === "tang_ca" ? String(+r.so).replace(".", ",") + " giờ" : (r.loai === "tru" || r.loai === "cong" ? payMoney(+r.so) : "—")) + '</td><td>' + escapeHtml(r.ghi_chu || "—") + '</td><td>' +
+        (isMgr ? '<button type="button" class="btn ghost small" data-pn-del="' + r.id + '">Xoá</button>' : '') + '</td></tr>';
+    }).join("") + '</tbody></table></div>' : '<p class="hint">Tháng này chưa ghi gì: đang tính là không bạn nào nghỉ.</p>';
+  }
+  function pnLoaiChanged(){
+    var l = $("pn-loai").value, so = $("pn-so");
+    so.hidden = (l === "nghi" || l === "thieu_anh");
+    so.placeholder = l === "tang_ca" ? "Số giờ" : "Số tiền (đ)";
+    if(so.hidden) so.value = "";
+  }
+  $("pn-loai").addEventListener("change", pnLoaiChanged); pnLoaiChanged();
+  $("pn-save").addEventListener("click", function(){
+    var ngay = $("pn-ngay").value, loai = $("pn-loai").value, ten = $("pn-ten").value, note = $("pn-note").value.trim();
+    var raw = $("pn-so").value.trim(), so = null;
+    if(!ngay || !ten){ showToast("pn-toast", "err", "Chọn bạn và ngày."); return; }
+    if(!payNewSpecialEditable(ngay)){ showToast("pn-toast", "err", "Chỉ sửa được ngày trong tháng hiện tại (tháng trước chỉ tới ngày 5)."); return; }
+    if(loai === "tang_ca") so = parseFloat(raw.replace(",", "."));
+    else if(loai === "tru" || loai === "cong") so = +raw.replace(/[^0-9]/g, "");
+    if(so !== null && !(so > 0)){ showToast("pn-toast", "err", loai === "tang_ca" ? "Nhập số giờ tăng ca." : "Nhập số tiền."); return; }
+    if(loai === "tang_ca" && so > 24){ showToast("pn-toast", "err", "Số giờ lớn hơn 24, kiểm tra lại."); return; }
+    if((loai === "tru" || loai === "cong") && !note){ showToast("pn-toast", "err", "Ghi lý do cộng hoặc trừ tiền."); return; }
+    var btn = $("pn-save"); btn.disabled = true;
+    insertRow(T_PAYNOTES, { ngay: ngay, ten: ten, loai: loai, so: so, ghi_chu: note || null, by_staff: state.staffName || null }).then(function(res){
+      if(res.dup){ showToast("pn-toast", "err", ten + " ngày " + fmtDate(ngay) + " đã ghi rồi."); return; }
+      showToast("pn-toast", "ok", "Đã ghi: " + ten + ", " + PG_LOAI[loai].toLowerCase() + " ngày " + fmtDate(ngay) + ".");
+      $("pn-so").value = ""; $("pn-note").value = "";
+      loadPayrollNew();
+    }).catch(function(err){ console.error(err); showToast("pn-toast", "err", "Lỗi: " + (err.message || err)); })
+      .then(function(){ btn.disabled = false; });
+  });
+  $("pn-list").addEventListener("click", function(e){
+    var b = e.target.closest("[data-pn-del]"); if(!b) return;
+    var id = b.getAttribute("data-pn-del"), r = ((payNewLast && payNewLast.notes) || []).filter(function(x){ return String(x.id) === id; })[0];
+    if(!r) return;
+    if(!payNewSpecialEditable(r.ngay)){ showToast("pn-toast", "err", "Tháng này đã chốt, không xoá được."); return; }
+    if(!confirm("Xoá dòng " + (PG_LOAI[r.loai] || r.loai) + " của " + r.ten + " ngày " + fmtDate(r.ngay) + "?")) return;
+    b.disabled = true;
+    deleteById(T_PAYNOTES, id).then(function(){ showToast("pn-toast", "ok", "Đã xoá."); loadPayrollNew(); })
+      .catch(function(err){ b.disabled = false; showToast("pn-toast", "err", "Không xoá được: " + (err.message || err)); });
+  });
+  /* ================= HẾT MÀN LƯƠNG TỪ 1/2027 ================= */
+
   function payNewPct(x){ return x === null ? "—" : (x * 100).toFixed(2).replace(".", ",") + "%"; }
   function payNewRender(S){
     var out = S.out, list = out.people;
+    pay27RenderNotes(S);
     if(!list.length){
       $("paynew-people").innerHTML = '<div class="card"><div class="empty-state">Tháng này chưa có bạn nào có lương để tính.</div></div>';
       $("paynew-kpi").innerHTML = ""; $("paynew-rates").innerHTML = ""; payNewRenderSpecial(S);
       return;
     }
+    if(S.p27){ pay27Render(S); return; }
     var sumNew = 0, nElig = 0;
     list.forEach(function(p){ sumNew += p.total; if(p.factor > 0) nElig++; });
     var h16 = out.h16state, nPass = list.filter(function(p){ return p.h16.pass; }).length;
@@ -4245,22 +4482,27 @@
     if(!out.mau16){
       $("cut-sum").innerHTML = '<span>' + mon + ', cả kho: chưa có số liệu</span>';
     } else {
-      var cls = out.pass16 ? "good" : "crit";
+      var cls = out.pass16 ? "good" : "crit", tag27 = "";
+      if(S.p27){
+        var tr = out.tu16 / out.mau16;
+        cls = tr < 0.01 ? "good" : (tr <= 0.03 ? "" : "crit");
+        tag27 = tr < 0.01 ? "Đang đạt thưởng" : (tr <= 0.03 ? "Không thưởng, không phạt" : "Đang bị phạt, vượt " + Math.floor(out.tu16 - 0.03 * out.mau16 + 1e-9) + " đơn");
+      }
       $("cut-sum").innerHTML = '<span><b>' + mon + ', cả kho:</b> <span class="rate ' + cls + '">' + cutPct(out.tu16, out.mau16) + ' trễ</span> ' +
-        '<span class="cnt">(' + out.tu16 + ' điểm trễ / ' + out.mau16 + ' đơn)</span></span>' +
-        '<span class="tag ' + (out.apply16 ? cls : "") + '">' + (out.apply16 ? (out.pass16 ? "Đang đạt" : "Đang không đạt") + ' thưởng ' + payMoney(PN_FUND_16H)
+        '<span class="cnt">(' + out.tu16 + (S.p27 ? ' lượt trễ / ' : ' điểm trễ / ') + out.mau16 + ' đơn)</span></span>' +
+        '<span class="tag ' + (out.apply16 ? cls : "") + '">' + (S.p27 ? tag27 : out.apply16 ? (out.pass16 ? "Đang đạt" : "Đang không đạt") + ' thưởng ' + payMoney(PN_FUND_16H)
           : "Số xem thử · tính thưởng từ tháng 12") + '</span>';
     }
     $("cut-note").textContent = Y === 0 ? "Tháng này chưa có ngày nào để tính."
-      : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
+      : (S.p27 ? "Dưới 1% cả tháng thì có thưởng, trên 3% thì phạt theo đơn vượt. Trễ = hãng chưa lấy lúc 20:00; hôm sau vẫn chưa đi thì tính thêm 1 lượt" : "Dưới " + out.pct16 + "% cả tháng là cả kho đạt thưởng 16h. Trễ = hãng chưa lấy lúc 20:00: ngày đầu 1 điểm, mỗi ngày sau vẫn chưa đi +10 điểm") + "; không tính đơn hoả tốc, Chủ nhật, ngày lễ; đơn báo hết hàng miễn 3 ngày. Đã có số liệu " + have + "/" + Y + " ngày" +
         (out.nSpecial ? ", " + out.nSpecial + " ngày đặc biệt không tính" : "") + ". Bấm vào một ngày để xem đơn trễ.";
     renderCutoffGrid();
     if(cutSel) loadCutoffDetail();
   }
   function renderCutoffGrid(){
     $("cut-grid").innerHTML = cutDays.map(function(x){
-      var off = x.special || x.missing, bad = !off && x.mau > 0 && 100 * x.tu >= pn16Pct(x.ds.slice(0, 7)) * x.mau;
-      var title = x.special ? (pnSundayOff(x.ds) ? "Chủ nhật, không tính" : "Ngày đặc biệt, không tính") : (x.missing ? "Chưa có số liệu" : x.tu + " điểm trễ / " + x.mau + " đơn đến hạn");
+      var off = x.special || x.missing, bad = !off && x.mau > 0 && (x.ds.slice(0, 7) >= PAY27_FROM ? 100 * x.tu > 3 * x.mau : 100 * x.tu >= pn16Pct(x.ds.slice(0, 7)) * x.mau);
+      var title = x.special ? (pnSundayOff(x.ds) ? "Chủ nhật, không tính" : "Ngày đặc biệt, không tính") : (x.missing ? "Chưa có số liệu" : x.tu + (x.ds.slice(0, 7) >= PAY27_FROM ? " lượt trễ / " : " điểm trễ / ") + x.mau + " đơn đến hạn");
       return '<button type="button" class="cut-day' + (off ? " off" : "") + (bad ? " bad" : "") + (x.ds === cutSel ? " sel" : "") + '" data-day="' + x.ds + '" title="' + title + '">' +
         '<span class="d">' + (+x.ds.slice(8)) + '</span><span class="p">' + (x.special ? "—" : (x.missing ? "?" : cutPct(x.tu, x.mau))) + '</span></button>';
     }).join("");
@@ -4271,7 +4513,7 @@
     if(!x){ det.hidden = true; return; }
     var head = '<p class="hint" style="margin:0 0 6px;"><b>' + fmtDayShort(ds) + ':</b> ' +
       (x.special ? "ngày đặc biệt, không tính vào tỷ lệ" : (x.missing ? "chưa có số liệu (job 20:00 chưa ghi ngày này)" :
-        x.tu + " điểm trễ / " + x.mau + " đơn đến hạn (" + cutPct(x.tu, x.mau) + ")")) + '</p>';
+        x.tu + (x.ds.slice(0, 7) >= PAY27_FROM ? " lượt trễ / " : " điểm trễ / ") + x.mau + " đơn đến hạn (" + cutPct(x.tu, x.mau) + ")")) + '</p>';
     det.hidden = false;
     if(x.special || x.missing || !x.tu){ det.innerHTML = head; return; }
     det.innerHTML = head + '<p class="hint">Đang tải…</p>';
