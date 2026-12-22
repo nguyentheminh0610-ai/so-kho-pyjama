@@ -408,7 +408,9 @@ window.NhapHang = (function(){
         var o = [].slice.call(box.querySelectorAll("#nh-sobao,#nh-slbao,[data-sku]")), n = o[o.indexOf(e.target) + 1]; n ? n.focus() : e.target.blur(); });
       /* mở thẳng tab bằng đường link .../#nhap (lưu ra màn hình chính điện thoại) */
       tai().then(function(){ if(loaded && location.hash === "#nhap") el("nhap-tab").click(); });
-      setInterval(function(){ if(!document.hidden) tai(); }, 30000);
+      /* Supabase bản miễn phí chỉ cho tải 5 GB/tháng (đã vượt 23/12/2026): đang mở tab 8 thì 30 giây đọc lại 1 lần, không mở thì 10 phút */
+      var nhip = 0;
+      setInterval(function(){ nhip++; if(!document.hidden && (!el("panel-nhap").hidden || nhip % 20 === 0)) tai(); }, 30000);
     },
     open:function(){ el("nhap-tab").scrollIntoView({ block:"nearest", inline:"center" }); if(K && view === "ds"){ ve(); tai(); } }
   };
