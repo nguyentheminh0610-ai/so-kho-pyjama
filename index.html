@@ -1170,11 +1170,11 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 r (bỏ cảnh báo đơn treo 7 ngày, đã có tab Đơn tồn)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 s (giảm tải Supabase: chỉ tải khi có số mới, tab bị che thì ngừng)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223p"></script>
-<script src="./don-ton.js?v=20261223a"></script>
+<script src="./don-ton.js?v=20261223s"></script>
 <script>
 (function(){
   "use strict";
@@ -1392,6 +1392,108 @@
      - Gửi Prefer: count=exact để đọc tổng từ Content-Range (vd. "0-999/1084") và dừng đúng chỗ;
        nếu không đọc được header thì dừng khi một trang trả về ít hơn SB_PAGE dòng. */
   var SB_PAGE = 1000;
+  /* ================= NHỊP CHUNG — GIẢM TẢI SUPABASE (chủ shop duyệt 12 mục, 23/12/2026) =================
+     Trước đây mỗi thẻ tự tải lại cả danh sách theo đồng hồ riêng (6 / 20 / 30 / 60 giây) dù không có gì mới,
+     tab bị che vẫn chạy -> gói miễn phí vượt hạn mức (dữ liệu 5 GB, nhật ký 1 GB / tháng).
+     Nay: 15 giây hỏi 1 câu nhẹ rpc/kho_nhip ("dấu vân tay" từng bảng, file 11-giam-tai.sql), bảng nào đổi
+     mới tải thẻ dùng bảng đó; tab bị che thì ngừng; 10 phút tải lại hết 1 lần cho chắc.
+     Chưa chạy 11-giam-tai.sql (hàm lỗi) thì lùi về tải lại hết 60 giây/lần. ĐỪNG thêm setInterval tải bảng nữa. */
+  var NHIP_MS = 15000, NHIP_DU_MS = 600000, NHIP_LOI_MS = 60000, NHIP_GIAN_MS = 30000;
+  var nhipState = { tem:null, tuGhi:false, dang:false, duLuc:0, cho:{}, lan:{} };
+  function khoRpc(fn){
+    return fetch(sbUrl("rpc/" + fn), { method:"POST", headers: sbHeaders(), body:"{}" }).then(function(res){
+      if(!res.ok) return res.text().then(function(t){ throw new Error("HTTP "+res.status+": "+t); });
+      return res.json();
+    });
+  }
+  /* các thẻ phụ (đơn trễ, đơn trên sàn, hàng về kho, việc cần làm): mỗi thẻ tải lại tối đa 30 giây/lần */
+  var NHIP_VIEC = {
+    viec:function(){ loadNotices(); }, hangve:function(){ loadReturnAlerts(); },
+    tre:function(){ loadLateOrders(); }, san:function(){ loadLiveOrders(); }
+  };
+  function nhipXa(){
+    var now = Date.now();
+    Object.keys(nhipState.cho).forEach(function(k){
+      if(now - (nhipState.lan[k] || 0) < NHIP_GIAN_MS) return;
+      delete nhipState.cho[k]; nhipState.lan[k] = now;
+      try { NHIP_VIEC[k](); } catch(e){ console.error(e); }
+    });
+  }
+  function nhipTaiHet(){
+    nhipState.duLuc = Date.now(); nhipState.cho = {};
+    if(state.tab === "returns") loadReturnsToday();
+    if(state.tab === "outbound"){ loadOutboundToday(); loadUnpackedToday(); }
+    Object.keys(NHIP_VIEC).forEach(function(k){ nhipState.lan[k] = Date.now(); try { NHIP_VIEC[k](); } catch(e){ console.error(e); } });
+    if(state.tab === "ton" && window.DonTon && DonTon.nhip) DonTon.nhip();
+  }
+  function nhip(){
+    if(!state.connected || document.hidden || nhipState.dang) return;
+    nhipState.dang = true;
+    khoRpc("kho_nhip").then(function(t){
+      nhipState.dang = false;
+      var cu = nhipState.tem; nhipState.tem = t;
+      if(Date.now() - nhipState.duLuc > NHIP_DU_MS){ nhipState.tuGhi = false; nhipTaiHet(); return; }
+      if(!cu || nhipState.tuGhi){ nhipState.tuGhi = false; nhipXa(); return; } /* máy này vừa tự ghi và đã tự tải lại rồi */
+      var d = function(k){ return String(cu[k]) !== String(t[k]); };
+      if(d("hoan") && state.tab === "returns") loadReturnsToday();
+      if(d("di") && state.tab === "outbound") loadOutboundToday();
+      if(d("chua") && state.tab === "outbound") loadUnpackedToday();
+      if(d("viec") || d("di")) nhipState.cho.viec = 1;
+      if(d("feed") || d("hoan")) nhipState.cho.hangve = 1;
+      if(d("tre") || d("xem") || d("di") || d("chua")) nhipState.cho.tre = 1;
+      if(d("san") || d("di") || d("hoan")) nhipState.cho.san = 1;
+      if(d("vattu")) loadSupplies();
+      if((d("san") || d("di") || d("hoan") || d("chua")) && state.tab === "ton" && window.DonTon && DonTon.nhip) DonTon.nhip();
+      nhipXa();
+    }, function(err){
+      nhipState.dang = false; nhipState.tem = null;
+      if(Date.now() - nhipState.duLuc > NHIP_LOI_MS) nhipTaiHet();
+    });
+  }
+  function nhipBatDau(){
+    nhipState.duLuc = Date.now();
+    if(nhipState.timer) return;
+    nhipState.timer = setInterval(nhip, NHIP_MS);
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden){ nhip(); banKiem(true); } });
+    banKiem(false);
+    setInterval(function(){ banKiem(false); }, 600000);
+  }
+  /* TỰ NHẬN BẢN MỚI: tab mở sẵn từ hôm trước vẫn chạy code cũ (23/12/2026: cảnh báo đã bỏ vẫn chạy 1.187 lần/giờ
+     trên tab chưa tải lại). 10 phút hỏi GitHub 1 lần (không tốn Supabase) xem index.html có đổi không; đổi thì tự
+     tải lại lúc không ai đang gõ/quét (yên 90 giây, hoặc vừa quay lại tab) và không có ô nào đang nhập dở. */
+  var banState = { etag:null, co:false, cham:Date.now() };
+  ["keydown","pointerdown","input"].forEach(function(ev){ document.addEventListener(ev, function(){ banState.cham = Date.now(); }, true); });
+  function banDangNhap(){
+    var o = document.querySelectorAll("input, textarea");
+    for(var i = 0; i < o.length; i++){
+      var x = o[i], ty = (x.getAttribute("type") || "text").toLowerCase();
+      if(x.offsetParent === null || !/^(text|number|search|tel|password)$/.test(x.tagName === "TEXTAREA" ? "text" : ty)) continue;
+      if(x.value && x.value !== x.defaultValue) return true;
+    }
+    return false;
+  }
+  function banTaiLai(vuaQuayLai){
+    if(!banState.co || banDangNhap()) return;
+    if(!vuaQuayLai && Date.now() - banState.cham < 90000) return;
+    try {
+      if(Date.now() - Number(sessionStorage.getItem("kho_ban_tai") || 0) < 1800000) return; /* chống tải lại liên tục */
+      sessionStorage.setItem("kho_ban_tai", String(Date.now()));
+    } catch(e){}
+    location.reload();
+  }
+  function banKiem(vuaQuayLai){
+    if(document.hidden || !/^https?:$/.test(location.protocol)) return;
+    if(banState.co){ banTaiLai(vuaQuayLai); return; }
+    fetch(location.pathname + "?ban=" + Date.now(), { method:"HEAD", cache:"no-store" }).then(function(r){
+      var e = r.ok && (r.headers.get("ETag") || r.headers.get("Last-Modified"));
+      if(!e) return;
+      e = e.replace(/^W\//, "");
+      if(!banState.etag){ banState.etag = e; return; }
+      if(e !== banState.etag){ banState.co = true; banTaiLai(vuaQuayLai); }
+    }).catch(function(){});
+  }
+  setInterval(function(){ if(banState.co && !document.hidden) banTaiLai(false); }, 30000);
+
   function sbGetAll(path){
     var sep = path.indexOf("?") === -1 ? "?" : "&";
     var all = [];
@@ -1417,6 +1519,7 @@
     return fetchPage(0);
   }
   function insertRow(table, row){
+    nhipState.tuGhi = true;
     return fetch(sbUrl(table), { method:"POST", headers: sbHeaders({ "Prefer":"return=representation" }), body: JSON.stringify(row) })
       .then(function(res){
         if(res.status === 409) return { dup:true };
@@ -1428,6 +1531,7 @@
       });
   }
   function patchByCode(table, code, fields){
+    nhipState.tuGhi = true;
     return fetch(sbUrl(table+"?code=eq."+encodeURIComponent(code)), {
       method:"PATCH", headers: sbHeaders({ "Prefer":"return=representation" }), body: JSON.stringify(fields)
     }).then(function(res){
@@ -1436,6 +1540,7 @@
     });
   }
   function deleteByCode(table, code){
+    nhipState.tuGhi = true;
     return fetch(sbUrl(table+"?code=eq."+encodeURIComponent(code)), {
       method:"DELETE", headers: sbHeaders()
     }).then(function(res){
@@ -1444,6 +1549,7 @@
     });
   }
   function deleteById(table, id){
+    nhipState.tuGhi = true;
     return fetch(sbUrl(table+"?id=eq."+encodeURIComponent(id)), {
       method:"DELETE", headers: sbHeaders()
     }).then(function(res){
@@ -1452,6 +1558,7 @@
     });
   }
   function patchById(table, id, fields){
+    nhipState.tuGhi = true;
     return fetch(sbUrl(table+"?id=eq."+encodeURIComponent(id)), {
       method:"PATCH", headers: sbHeaders({ "Prefer":"return=representation" }), body: JSON.stringify(fields)
     }).then(function(res){
@@ -1792,21 +1899,33 @@
     return Math.round((new Date(todayStr() + "T00:00:00").getTime() - new Date(dateStr(new Date(moc)) + "T00:00:00").getTime()) / 86400000);
   }
   function hvkNhom(tre){ return tre <= 0 ? "nay" : tre < HVK_QUA ? "truoc" : tre <= HVK_CU ? "qua" : "cu"; } /* hàm thuần */
-  function loadReturnAlerts(){
-    if(!state.connected) return;
-    Promise.all([
+  /* Giảm tải 23/12/2026: rpc/kho_hang_ve so sẵn trên Supabase, chỉ gửi về kiện cần hiện (~3 KB thay vì 58 KB mỗi lần:
+     trước tải cả 969 phiếu + 939 mã về máy rồi mới so). Hàm lỗi / chưa chạy 11-giam-tai.sql thì lùi về cách cũ. */
+  function hvkDocCu(){
+    return Promise.all([
       sbGetAll(T_RETFEED + "?select=*&resolved_at=is.null&shipment_status=in.(returned,returning)&order=id.asc"),
       sbGetAll(T_RETURNS + "?select=code,scanned_at&order=id.asc")
     ]).then(function(res){
-      var scanned = {};
+      var scanned = {}, transit = 0, rows = [];
       (res[1] || []).forEach(function(r){ var c = normalizeScanCode(r.code).code; if(c) scanned[c] = r.scanned_at || true; });
-      var items = [], transit = 0;
       (res[0] || []).forEach(function(row){
+        var quet = null;
+        (row.return_tracking ? [row.return_tracking] : []).concat(row.outbound_tracking ? String(row.outbound_tracking).split("+") : [])
+          .map(function(c){ return normalizeScanCode(c).code; }).filter(Boolean).forEach(function(c){ if(!quet && scanned[c]) quet = scanned[c]; });
+        if(row.shipment_status !== "returned"){ if(!quet) transit++; return; }
+        row.quet = quet; rows.push(row);
+      });
+      return { transit:transit, rows:rows };
+    });
+  }
+  function loadReturnAlerts(){
+    if(!state.connected) return;
+    khoRpc("kho_hang_ve").catch(function(){ return hvkDocCu(); }).then(function(res){
+      var items = [], transit = res.transit || 0;
+      (res.rows || []).forEach(function(row){
         var cands = (row.return_tracking ? [row.return_tracking] : []).concat(row.outbound_tracking ? String(row.outbound_tracking).split("+") : [])
           .map(function(c){ return normalizeScanCode(c).code; }).filter(Boolean);
-        var quet = null;
-        cands.forEach(function(c){ if(!quet && scanned[c]) quet = scanned[c]; });
-        if(row.shipment_status !== "returned"){ if(!quet) transit++; return; }
+        var quet = row.quet || null;
         var ve = row.returned_at || row.returned_on || row.created_on, tre = hvkTre(ve);
         if(quet && tre > 0) return; /* đã quét: chỉ giữ lại kiện sàn báo về HÔM NAY (hiện mờ) */
         items.push({ id:row.id, san:row.platform, loai:(row.return_type === "delivery_failed" ? "bom" : "tra"),
@@ -1922,7 +2041,13 @@
   function loadLiveOrders(){
     if(!state.connected) return;
     var seq = ++liveState.seq; // lượt cũ trả về muộn thì bỏ, không đè số mới
-    sbGet(T_LIVE + "?id=eq.1&select=quet_luc,don,huy").then(function(rows){
+    var gioTem = nhipState.tem && nhipState.tem.san ? new Date(nhipState.tem.san).getTime() : 0;
+    var doc = (liveState.raw && gioTem && liveState.rawGio === gioTem) ? Promise.resolve(liveState.raw) /* số trên sàn chưa đổi: dùng lại bản đã tải */
+      : sbGet(T_LIVE + "?id=eq.1&select=quet_luc,don,huy").then(function(rows){
+          if(rows && rows.length){ liveState.raw = rows; liveState.rawGio = new Date(rows[0].quet_luc).getTime(); }
+          return rows;
+        });
+    doc.then(function(rows){
       if(!rows || !rows.length) return null;
       var don = rows[0].don || [], huy = rows[0].huy || [];
       /* MÃ QUÉT của đơn (chủ shop chốt 22/12/2026): phiếu HOẢ TỐC quét ra MÃ ĐƠN HÀNG chứ không ra mã vận đơn,
@@ -2368,7 +2493,7 @@
       b.classList.toggle("active", b.getAttribute("data-tab") === tab);
     });
     stopPoll();
-    if(tab === "returns"){ loadReturnsToday(); startPoll(loadReturnsToday); }
+    if(tab === "returns"){ if(state.connected) loadReturnsToday(); startPoll(loadReturnsToday); } /* lúc mở trang initConn tự tải, khỏi tải 2 lần */
     if(tab === "outbound"){ loadOutboundToday(); loadUnpackedToday(); startPoll(function(){ loadOutboundToday(); loadUnpackedToday(); }); }
     if(tab === "ton" && window.DonTon) DonTon.open();
     if(tab === "dashboard") loadDashboard();
@@ -2378,7 +2503,7 @@
     if(tab === "supplies") loadSupplies();
     if(tab === "nhap" && window.NhapHang) NhapHang.open();
   }
-  function startPoll(fn){ stopPoll(); state.pollTimer = setInterval(fn, 6000); }
+  function startPoll(fn){ stopPoll(); } /* 23/12/2026: bỏ đồng hồ 6 giây, nhip() lo việc tải lại khi có đơn mới */
   function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer = null; } }
 
   /* ---------------- platform / rtype segmented controls ---------------- */
@@ -2446,22 +2571,20 @@
       showConnError("Chưa cấu hình khoá kết nối Supabase (anon key). Mở file index.html, điền SUPABASE_ANON_KEY rồi triển khai lại.");
       return;
     }
-    sbGet(T_RETURNS+"?select=id&limit=1").then(function(){
+    sbGet(T_RETURNS+"?scan_date=eq."+todayStr()+"&order=scanned_at.desc").then(function(homNay){ /* câu thử kết nối cũng chính là danh sách hôm nay */
       state.connected = true;
       connDot.classList.add("on"); connDot.classList.remove("off");
       connDot.title = "Đã kết nối dữ liệu";
       hideConnError();
-      loadReturnsToday();
+      if(state.tab === "returns" && !returnsEditingCode){ returnsTodayCache = homNay; renderReturnsToday(homNay); }
+      else if(state.tab === "outbound"){ loadOutboundToday(); loadUnpackedToday(); }
       $("notice-board").hidden = false; // hiện khu vực "Việc cần làm" ngay khi kết nối được, kể cả lúc chưa tải xong/tải lỗi
       loadNotices();
-      if(!state.noticePollTimer) state.noticePollTimer = setInterval(loadNotices, 20000);
       loadReturnAlerts();
-      if(!state.retalertPollTimer) state.retalertPollTimer = setInterval(loadReturnAlerts, 60000);
       loadLateOrders(); // CẢNH BÁO ĐƠN TRỄ
       loadSupplies(); // số đỏ trên tab 7 khi có giấy sắp hết
-      if(!state.latePollTimer) state.latePollTimer = setInterval(loadLateOrders, 30000);
       loadLiveOrders(); // ĐƠN TRÊN SÀN
-      if(!state.livePollTimer) state.livePollTimer = setInterval(loadLiveOrders, 30000);
+      nhipBatDau(); /* 23/12/2026: thay 4 đồng hồ riêng (20 / 60 / 30 / 30 giây) bằng 1 nhịp chung, xem NHỊP CHUNG */
     }).catch(function(err){
       state.connected = false;
       connDot.classList.add("off"); connDot.classList.remove("on");
@@ -2990,6 +3113,7 @@
   /* Thẻ "Kiểm tra đóng chung theo ngày" của quản lý đã BỎ 04/12/2026 (anh Minh chốt). Đóng chung vẫn chạy như cũ. */
   function copackRefreshUI(){ copackRender(); }
   function patchWhere(table, query, fields){
+    nhipState.tuGhi = true;
     return fetch(sbUrl(table+"?"+query), { method:"PATCH", headers: sbHeaders({ "Prefer":"return=representation" }), body: JSON.stringify(fields) })
       .then(function(res){
         if(!res.ok) return res.text().then(function(t){ throw new Error("HTTP "+res.status+": "+t); });
@@ -3313,7 +3437,7 @@
         '</div>' +
         '<div class="kpi" id="dash-sup"></div>';
       renderDashSup();
-      loadSupplies(); // đơn vừa tích thêm thì số ngày giấy còn lại cũng đổi
+      loadSupplies(true); // đơn vừa tích thêm thì số ngày giấy còn lại cũng đổi (dùng lại bản tải trong 30 phút)
 
       renderStaffErrorCards(errLogMonthRows, outboundRows);
       renderDashOutstanding(outstandingRows);
@@ -5821,9 +5945,11 @@
         return { from:from, times: list.map(function(x){ return new Date(x.scanned_at).getTime(); }).sort(function(a, b){ return a - b; }) };
       }).catch(function(){ return null; });
   }
-  function loadSupplies(){
+  var supNho = null; /* giảm tải 23/12/2026: mỗi lần tải là ~3.000 dòng giờ tích đi; Tổng quan dùng lại bản tải trong 30 phút */
+  function loadSupplies(nhe){
+    if(nhe && supNho && Date.now() - supNho.luc < 1800000){ supRender(supNho.rows, supNho.out); return Promise.resolve(); }
     return sbGetAll(T_SUPPLIES + "?order=at.asc,id.asc").then(function(rows){
-      return supLoadOut(rows).then(function(out){ supRender(rows, out); });
+      return supLoadOut(rows).then(function(out){ supNho = { rows:rows, out:out, luc:Date.now() }; supRender(rows, out); });
     }).catch(function(err){
       console.error(err);
       supDash = { err:true }; renderDashSup();

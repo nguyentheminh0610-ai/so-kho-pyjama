@@ -302,8 +302,9 @@ window.DonTon = (function(){
 
   return {
     init:function(k){ K = k; root = el("ton-box"); if(!root) return; khung(); root.addEventListener("click", bam); docMay(); ve(); },
-    open:function(){ if(!root) return; ve(); capNhat().catch(function(){}); docLich(); focus(); clearInterval(timer);
-      timer = setInterval(function(){ if(K.state.tab === "ton") capNhat().catch(function(){}); else clearInterval(timer); }, 30000); },
+    open:function(){ if(!root) return; ve(); capNhat().catch(function(){}); docLich(); focus(); },
+    /* giảm tải 23/12/2026: bỏ đồng hồ 30 giây; index.html gọi nhip() khi sàn / tích đi / tích hoàn có số mới */
+    nhip:function(){ if(root && K.state.tab === "ton") capNhat().catch(function(){}); },
     _thu:{ xep:xep, vang:vang, xong:xong, quet:quet, luot:function(){ return S; }, so:function(){ return D; } }
   };
 })();
