@@ -235,18 +235,6 @@
   .retalert-board{ background:#fff2f2; border:1px solid #e5484d; }
   .retalert-board h2{ color:#c62a2f; }
   .retalert-board{ padding-top:8px; padding-bottom:8px; }
-  .retalert-hint{ margin:2px 0 4px; font-size:12px; color:#8a4a4a; }
-  .retalert-item{ display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; padding:4px 0; border-top:1px dashed #e5a0a3; font-size:12.5px; }
-  .retalert-item .btn{ padding:2px 8px; font-size:11.5px; }
-  .retalert-item:first-child{ border-top:none; }
-  .retalert-item .code{ font-weight:700; font-family:ui-monospace,Menlo,monospace; }
-  .retalert-item .days{ color:#c62a2f; font-weight:600; }
-  .retalert-item .meta{ color:var(--ink-2); font-size:12px; }
-  .retalert-scroll{ max-height:150px; overflow-y:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#e5848a #fde0e0; overscroll-behavior:contain; }
-  .retalert-scroll::-webkit-scrollbar{ width:8px; }
-  .retalert-scroll::-webkit-scrollbar-track{ background:#fde0e0; border-radius:4px; }
-  .retalert-scroll::-webkit-scrollbar-thumb{ background:#e5848a; border-radius:4px; }
-  .retalert-transit{ margin:6px 0 0; font-size:12px; color:var(--ink-2); }
   /* Thẻ "Đơn trước 16h": lưới ô theo ngày (25/11/2026) */
   .cut-sum{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:14px; margin:0 0 8px; }
   .cut-sum .rate{ font-weight:700; }
@@ -267,12 +255,35 @@
   .live-cells{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   @media (max-width:900px){ .live-cells{ grid-template-columns:repeat(2,1fr); gap:7px; } }
   .live-cell .s{ display:block; font-size:11.5px; color:var(--ink-3); }
-  .live-pick{ background:var(--crit-soft); color:var(--crit-ink); border:2px solid var(--crit); border-radius:10px; padding:9px 12px; margin:0 0 10px; }
-  .live-pick > b{ font-size:15.5px; }
-  .live-pick p{ font-size:12.5px; margin:2px 0 6px; }
-  .live-pick-list{ max-height:170px; overflow:auto; padding-right:10px; }
-  .live-pick .late-row .meta{ color:inherit; opacity:.85; }
-  .live-pick .late-row .days{ color:inherit; }
+  /* HÀNG VỀ KHO (chủ shop chốt 22/12/2026): gộp khung "Nhặt lại" + thẻ "Hoàn về chưa nhận", 2 cột TikTok | Shopee */
+  .hvk{ background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius); padding:10px 12px; margin:0 0 12px; }
+  .hvk-head{ display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; margin-bottom:8px; }
+  .hvk-head h2{ font-size:14px; margin:0; }
+  .hvk-alert{ font-size:12.5px; font-weight:700; color:var(--crit-ink); background:var(--crit-soft); border-radius:20px; padding:2px 10px; }
+  .hvk-cols{ display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; }
+  @media (max-width:760px){ .hvk-cols{ grid-template-columns:1fr; } }
+  .hvk-col{ border:1px solid var(--border-soft); border-radius:10px; overflow:hidden; min-width:0; }
+  .hvk-ch{ display:flex; align-items:baseline; justify-content:space-between; gap:4px 10px; flex-wrap:wrap; padding:7px 12px; background:var(--surface-3); }
+  .hvk-ch h3{ font-size:14px; margin:0; }
+  .hvk-ch span{ font-size:12.5px; color:var(--ink-2); }
+  .hvk-body{ max-height:250px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+  .hvk-g{ display:flex; justify-content:space-between; padding:6px 12px 4px; font-size:12px; font-weight:700; color:var(--ink-2); background:var(--surface); border-top:1px solid var(--border-soft); position:sticky; top:0; }
+  .hvk-g.q{ color:var(--crit-ink); background:var(--crit-soft); }
+  .hvk-r{ display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:5px 12px; border-top:1px dashed var(--border-soft); }
+  .hvk-r .code{ font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; font-size:13px; word-break:break-all; cursor:pointer; color:var(--ink); }
+  .hvk-r .meta{ font-size:12px; color:var(--ink-3); }
+  .hvk-r.done{ opacity:.65; }
+  .hvk-k{ font-size:11.5px; font-weight:700; border-radius:5px; padding:1px 6px; margin-right:5px; background:var(--surface-3); color:var(--ink-2); }
+  .hvk-k.b{ background:var(--warn-soft); color:var(--warn-ink); }
+  .hvk-k.h{ background:var(--crit-soft); color:var(--crit-ink); }
+  .hvk-t{ font-size:12.5px; font-weight:600; text-align:right; white-space:nowrap; color:var(--ink-2); }
+  .hvk-t.q{ color:var(--crit-ink); }
+  .hvk-t small{ display:block; font-weight:400; font-size:11.5px; color:var(--ink-3); }
+  .hvk-t small.ok{ color:var(--good-ink); }
+  .hvk-x{ font:inherit; font-size:11.5px; color:var(--ink-2); background:var(--surface-3); border:1px solid var(--border-soft); border-radius:6px; padding:1px 7px; margin-top:2px; cursor:pointer; }
+  .hvk-e{ padding:7px 12px; font-size:12.5px; color:var(--ink-3); border-top:1px dashed var(--border-soft); }
+  .hvk-more{ font:inherit; font-size:12.5px; color:var(--ink-2); background:none; border:0; border-top:1px solid var(--border-soft); width:100%; text-align:left; padding:7px 12px; cursor:pointer; text-decoration:underline; }
+  .hvk-foot{ font-size:12px; color:var(--ink-3); margin:8px 0 0; }
   .live-cell{ font:inherit; color:inherit; text-align:left; background:var(--surface-2); border:1px solid var(--border-soft); border-radius:10px; padding:9px 12px; cursor:pointer; min-width:0; }
   .live-cell.on{ border-color:var(--accent); }
   .live-cell .t{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-2); }
@@ -314,14 +325,7 @@
   .top-row{ display:flex; gap:14px; align-items:stretch; flex-wrap:wrap; margin-bottom:14px; }
   .top-col{ flex:1 1 440px; min-width:0; display:flex; flex-direction:column; }
   .top-col > .notice-board{ margin-bottom:0; flex:1; }
-  /* Hoàn chưa nhận cao bằng khu đơn trễ bên cạnh: khung cuộn lấp phần còn lại, tối thiểu ~4 dòng */
-  .top-col > #retalert-board:not([hidden]){ display:flex; flex-direction:column; }
-  .top-col #retalert-body{ flex:1; display:flex; flex-direction:column; min-height:0; }
-  .top-col .retalert-scroll{ flex:1 1 0; max-height:none; min-height:150px; contain:size; }
   .top-col:not(:has(> :not([hidden]))){ display:none; }
-  .top-col .retalert-item{ flex-wrap:nowrap; align-items:center; }
-  .top-col .retalert-item .meta{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .top-col .retalert-item .btn{ flex:none; margin-left:auto; }
   /* Việc cần làm gọn 1 dòng: chữ bên trái, nút bên phải (18/12/2026) */
   #notice-list .notice-item{ display:flex; align-items:center; gap:8px; padding:6px 10px; margin-top:6px; }
   #notice-list .notice-content{ flex:1; min-width:0; margin:0; font-size:12.5px; line-height:1.35; }
@@ -566,11 +570,17 @@
 
   <!-- ĐƠN TRÊN SÀN (anh Minh chốt 19/12/2026): số đơn 2 sàn chưa giao, đã trừ đơn kho tích đi. Hiện ở mọi tab. -->
   <div class="live-board" id="live-board" hidden>
-    <!-- Đơn khách huỷ mà kho đã tích đi (anh Minh chốt 22/12/2026): nhặt lại kiện; quét Tích đơn hoàn là tự hết -->
-    <div class="live-pick" id="live-pick" role="alert" hidden></div>
     <div class="live-cells" id="live-cells"></div>
     <div class="live-list" id="live-list" hidden></div>
     <div class="live-foot"><span id="live-updated"></span><a href="quy-trinh-kho.html" target="_blank" rel="noopener">📋 Quy trình đơn tồn</a></div>
+  </div>
+
+  <!-- HÀNG VỀ KHO (chủ shop chốt 22/12/2026): 1 thẻ thay cho khung đỏ "Nhặt lại" + thẻ "Hoàn về chưa nhận".
+       2 cột TikTok | Shopee; mỗi cột: quá 3 ngày (đỏ) -> sàn báo về hôm nay (có giờ) -> các ngày trước chưa về. Hiện ở mọi tab. -->
+  <div class="hvk" id="hvk-board" hidden>
+    <div class="hvk-head"><h2>📦 Hàng về kho</h2><span class="hvk-alert" id="hvk-alert" hidden></span></div>
+    <div class="hvk-cols" id="hvk-cols"></div>
+    <p class="hvk-foot" id="hvk-foot"></p>
   </div>
 
   <!-- ĐẦU TRANG (anh Minh chốt 18/12/2026, lần 2): hàng trên 2 cột = đơn trễ | hoàn chưa nhận (cao bằng nhau),
@@ -595,21 +605,6 @@
     </div>
   </div>
 
-  <div class="notice-board retalert-board" id="retalert-board" hidden>
-    <div class="notice-board-head">
-      <h2>🔴 Hoàn về chưa nhận <span class="n" id="retalert-count">0</span></h2>
-    </div>
-    <div id="retalert-body">
-      <p class="retalert-hint">Sàn báo đã về kho &gt; 3 ngày nhưng chưa tích — quét vào "Tích đơn hoàn" là tự hết.</p>
-      <!-- khung cuộn: chỉ hiện ~4 dòng, còn lại kéo thanh cuộn (chủ shop chốt 26/11/2026 — 37 dòng đẩy ô quét xuống quá xa; khôi phục 04/12/2026 sau khi bản 30/11 làm mất) -->
-      <div class="retalert-scroll">
-        <div id="retalert-list"></div>
-        <button type="button" class="btn ghost small" id="retalert-more" style="width:auto;margin-top:6px;" hidden></button>
-        <div id="retalert-list-old" hidden></div>
-      </div>
-    </div>
-    <p class="retalert-transit" id="retalert-transit" hidden></p>
-  </div>
   </div>
   </div>
 
@@ -1134,7 +1129,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 h (popup đầu ca: tổng đơn cần xử lý, ẩn thẻ đơn trễ)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 i (thẻ Hàng về kho: gộp Nhặt lại + Hoàn về chưa nhận, 2 cột TikTok/Shopee)</span></p>
 </div>
 
 <script>
@@ -1741,100 +1736,106 @@
   renderStaffChips();
   requireStaffForToday();
 
-  /* ---------------- cảnh báo "Hoàn về chưa nhận" (đối chiếu Sapo ↔ sổ kho) ---------------- */
-  // Bảng platform_returns_feed do job hàng ngày trên PC trực ghi (nguồn: Sapo /admin/order_returns.json).
-  // Khớp mã quét với CẢ mã vận đơn chiều hoàn LẪN chiều đi (outbound_tracking có thể nhiều mã, nối bằng "+").
-  var RETALERT_GRACE_DAYS = 3;
-  var RETALERT_RECENT_DAYS = 7; /* chỉ hiện đơn trễ <= 7 ngày; cũ hơn ẩn sau nút "Xem thêm" (chốt 18/11/2026) */
+  /* ---------------- THẺ "HÀNG VỀ KHO" (chủ shop chốt 22/12/2026) ----------------
+     Gộp 2 thứ cũ: khung đỏ "Nhặt lại N kiện" (đơn huỷ kho đã tích đi) + thẻ "Hoàn về chưa nhận" (phiếu trả Sapo).
+     Nguồn 1: bảng platform_returns_feed (scripts/sync_returns_feed.py ghi, 5 phút/lần 8h-2h đêm) — khớp mã quét với
+              CẢ mã vận đơn chiều hoàn LẪN chiều đi (outbound_tracking có thể nhiều mã, nối bằng "+").
+     Nguồn 2: liveState.groups.nhat = đơn huỷ trước giao (đã tích đi, chưa quét Tích đơn hoàn).
+     Nhóm theo số ngày từ lúc sàn báo về / ngày huỷ: hôm nay | 1-2 ngày | 3-7 ngày = "quá 3 ngày, check ngay" | hơn 7 ngày = gập. */
+  var HVK_QUA = 3;  /* sàn báo về >= 3 ngày chưa quét -> nhắc đỏ */
+  var HVK_CU = 7;   /* trễ hơn 7 ngày -> gập sau nút "Xem thêm" (giữ mốc chốt 18/11/2026) */
+  var hvkState = { feed:null, transit:0, mo:{}, qua:0 };
+  function hvkTre(moc){ /* số ngày (theo lịch) từ mốc tới hôm nay */
+    if(!moc) return 0;
+    return Math.round((new Date(todayStr() + "T00:00:00").getTime() - new Date(dateStr(new Date(moc)) + "T00:00:00").getTime()) / 86400000);
+  }
+  function hvkNhom(tre){ return tre <= 0 ? "nay" : tre < HVK_QUA ? "truoc" : tre <= HVK_CU ? "qua" : "cu"; } /* hàm thuần */
   function loadReturnAlerts(){
     if(!state.connected) return;
     Promise.all([
-      sbGetAll(T_RETFEED + "?select=*&order=returned_on.asc.nullslast,id.asc"),
-      sbGetAll(T_RETURNS + "?select=code&order=id.asc")
+      sbGetAll(T_RETFEED + "?select=*&resolved_at=is.null&shipment_status=in.(returned,returning)&order=id.asc"),
+      sbGetAll(T_RETURNS + "?select=code,scanned_at&order=id.asc")
     ]).then(function(res){
-      var feed = res[0] || [], scans = res[1] || [];
       var scanned = {};
-      scans.forEach(function(r){ var c = normalizeScanCode(r.code).code; if(c) scanned[c] = true; });
-      function isScanned(row){
-        var cands = [];
-        if(row.return_tracking) cands.push(row.return_tracking);
-        if(row.outbound_tracking) cands = cands.concat(String(row.outbound_tracking).split("+"));
-        for(var i = 0; i < cands.length; i++){
-          var c = normalizeScanCode(cands[i]).code;
-          if(c && scanned[c]) return true;
-        }
-        return false;
-      }
-      var todayMs = new Date(todayStr() + "T00:00:00").getTime();
-      var overdue = [], transit = 0;
-      feed.forEach(function(row){
-        if(row.resolved_at) return; /* đã bấm "Đã xử lý — ẩn" */
-        if(row.shipment_status !== "returned" && row.shipment_status !== "returning") return;
-        if(isScanned(row)) return;
-        var ref = row.returned_on || row.created_on;
-        var days = ref ? Math.floor((todayMs - new Date(ref + "T00:00:00").getTime()) / 86400000) : 0;
-        if(row.shipment_status === "returned" && days >= RETALERT_GRACE_DAYS) overdue.push({ row:row, days:days });
-        else transit++;
+      (res[1] || []).forEach(function(r){ var c = normalizeScanCode(r.code).code; if(c) scanned[c] = r.scanned_at || true; });
+      var items = [], transit = 0;
+      (res[0] || []).forEach(function(row){
+        var cands = (row.return_tracking ? [row.return_tracking] : []).concat(row.outbound_tracking ? String(row.outbound_tracking).split("+") : [])
+          .map(function(c){ return normalizeScanCode(c).code; }).filter(Boolean);
+        var quet = null;
+        cands.forEach(function(c){ if(!quet && scanned[c]) quet = scanned[c]; });
+        if(row.shipment_status !== "returned"){ if(!quet) transit++; return; }
+        var ve = row.returned_at || row.returned_on || row.created_on, tre = hvkTre(ve);
+        if(quet && tre > 0) return; /* đã quét: chỉ giữ lại kiện sàn báo về HÔM NAY (hiện mờ) */
+        items.push({ id:row.id, san:row.platform, loai:(row.return_type === "delivery_failed" ? "bom" : "tra"),
+          ma:((/^\S{6,30}$/.test(row.return_tracking || "") ? row.return_tracking : "") || String(row.outbound_tracking || "").split("+")[0] || row.return_tracking || "?"), cands:cands, /* Sapo đôi khi ghi địa chỉ kho vào ô mã hoàn -> lấy mã chiều đi */ don:(row.order_name || "?"), ve:ve,
+          gio:(row.returned_at ? fmtTime(row.returned_at) : ""), tre:tre, quet:quet });
       });
-      renderReturnAlerts(overdue, transit);
+      hvkState.feed = items; hvkState.transit = transit;
+      hvkRender();
     }).catch(function(err){
-      // bảng chưa tạo / lỗi mạng -> ẩn khối, không làm phiền
-      $("retalert-board").hidden = true;
-      console.error("load return alerts error", err);
+      console.error("load return alerts error", err); // bảng lỗi / mất mạng -> giữ số cũ, vẫn vẽ phần đơn huỷ
+      hvkRender();
     });
   }
-  function renderReturnAlerts(overdue, transit){
-    var board = $("retalert-board");
-    var list = $("retalert-list");
-    var transitEl = $("retalert-transit");
-    $("retalert-count").textContent = overdue.length;
-    if(!overdue.length && !transit){ board.hidden = true; return; }
-    board.hidden = false;
-    overdue.sort(function(a,b){ return a.days - b.days; }); /* mới trễ lên trước */
-    var recent = overdue.filter(function(o){ return o.days <= RETALERT_RECENT_DAYS; });
-    var old = overdue.filter(function(o){ return o.days > RETALERT_RECENT_DAYS; });
-    $("retalert-count").textContent = recent.length;
-    var oldList = $("retalert-list-old"), moreBtn = $("retalert-more");
-    oldList.innerHTML = alertItemsHtml(old);
-    if(old.length){
-      moreBtn.hidden = false;
-      moreBtn.textContent = (oldList.hidden ? "Xem thêm " : "Ẩn bớt ") + old.length + " đơn cũ (trễ > " + RETALERT_RECENT_DAYS + " ngày)";
-    } else { moreBtn.hidden = true; oldList.hidden = true; }
-    list.innerHTML = recent.length ? alertItemsHtml(recent) : '<p class="retalert-hint">Không có đơn trễ trong ' + RETALERT_RECENT_DAYS + ' ngày gần đây.</p>';
-    if(transit){
-      transitEl.hidden = false;
-      transitEl.textContent = "+ " + transit + " kiện đang trên đường về (chưa quá hạn).";
-    } else {
-      transitEl.hidden = true;
-    }
+  var HVK_LOAI = { tra:["Trả hàng",""], bom:["Bom","b"], huy:["Huỷ trước giao","h"] };
+  function hvkRow(o){
+    var ngay = fmtDayShort(dateStr(new Date(o.ve))), tre = o.nhom === "qua" || o.nhom === "cu";
+    var t = o.nhom === "nay"
+      ? (o.loai === "huy" ? "Huỷ hôm nay" : "Về " + (o.gio || "hôm nay")) +
+        (o.quet ? '<small class="ok">Đã quét ' + (o.quet === true ? "" : (dateStr(new Date(o.quet)) === todayStr() ? fmtTime(o.quet) : fmtDayShort(dateStr(new Date(o.quet))))) + '</small>' : "")
+      : (o.loai === "huy" ? "Huỷ " : "Về ") + ngay + (tre ? '<small>trễ ' + o.tre + ' ngày</small>' : "");
+    return '<div class="hvk-r' + (o.quet ? " done" : "") + '"><div><div class="code" data-copy="' + escapeHtml(o.ma) + '" title="Bấm để copy">' + escapeHtml(o.ma) + '</div>' +
+      '<div class="meta"><span class="hvk-k ' + HVK_LOAI[o.loai][1] + '">' + HVK_LOAI[o.loai][0] + '</span>đơn ' + escapeHtml(o.don) + '</div></div>' +
+      '<div class="hvk-t' + (tre ? " q" : "") + '">' + t +
+      (tre && o.id ? '<button type="button" class="hvk-x" data-id="' + o.id + '" data-code="' + escapeHtml(o.ma) + '" title="Chỉ bấm khi kiện không thể về nữa (mất hàng, đã khiếu nại sàn...)">Đã xử lý</button>' : "") + '</div></div>';
   }
-  function alertItemsHtml(items){
-    return items.map(function(o){
-      var r = o.row;
-      var plat = PLATFORMS[r.platform] || r.platform || "?";
-      var codeShow = r.return_tracking || (String(r.outbound_tracking||"").split("+")[0]) || "?";
-      var ve = r.returned_on ? r.returned_on.slice(8,10) + "/" + r.returned_on.slice(5,7) : "?";
-      return '<div class="retalert-item">' +
-        '<span class="code">' + escapeHtml(codeShow) + '</span>' +
-        '<span class="days">trễ ' + o.days + ' ngày</span>' +
-        '<span class="meta">' + escapeHtml(plat) + ' · ' + escapeHtml(r.order_name || "?") + ' · về ' + ve +
-        (r.return_type === "delivery_failed" ? ' · bom' : ' · đổi trả') + '</span>' +
-        '<button type="button" class="btn ghost small retalert-dismiss" data-id="' + r.id + '" data-code="' + escapeHtml(codeShow) + '" style="width:auto;margin-left:auto;">Đã xử lý — ẩn</button>' +
-      '</div>';
-    }).join("");
+  function hvkCol(items, san, ten){
+    var l = items.filter(function(o){ return o.san === san; });
+    var nhom = function(k){ return l.filter(function(o){ return o.nhom === k; }); };
+    var grp = function(k, name, cls, trong){
+      var a = nhom(k);
+      if(!a.length && !trong) return "";
+      return '<div class="hvk-g ' + cls + '"><span>' + name + '</span><span>' + a.length + '</span></div>' + (a.length ? a.map(hvkRow).join("") : '<div class="hvk-e">' + trong + '</div>');
+    };
+    var cu = nhom("cu"), chua = l.filter(function(o){ return !o.quet && o.nhom !== "cu"; }).length;
+    return '<div class="hvk-col"><div class="hvk-ch"><h3><i class="live-dot' + (san === "shopee" ? " shopee" : "") + '"></i>' + ten + '</h3><span>' + chua + ' kiện chưa quét</span></div>' +
+      '<div class="hvk-body" data-san="' + san + '">' +
+      grp("qua", "🔴 Quá 3 ngày, check ngay", "q", "") +
+      grp("nay", "Sàn báo về hôm nay", "", "Hôm nay sàn chưa báo kiện nào về.") +
+      grp("truoc", "Các ngày trước, chưa về", "", "") +
+      (cu.length ? '<button type="button" class="hvk-more" data-san="' + san + '">' + (hvkState.mo[san] ? "Ẩn bớt " : "Xem thêm ") + cu.length + ' kiện cũ (trễ hơn ' + HVK_CU + ' ngày)</button>' +
+        (hvkState.mo[san] ? cu.map(hvkRow).join("") : "") : "") + '</div></div>';
   }
-  // "Đã xử lý — ẩn": dùng khi kiện KHÔNG thể quét được nữa (xác định mất hàng, đã khiếu nại,
-  // sàn báo sai...) — ghi lý do + người ẩn vào feed, kiện biến mất khỏi cảnh báo ở mọi nơi
-  // (web này, Sổ Vận Hành, báo cáo Telegram). Kiện tìm thấy và quét bình thường thì KHÔNG cần nút này.
-  $("retalert-more").addEventListener("click", function(){
-    var oldList = $("retalert-list-old");
-    oldList.hidden = !oldList.hidden;
-    var n = oldList.querySelectorAll(".retalert-item").length;
-    this.textContent = (oldList.hidden ? "Xem thêm " : "Ẩn bớt ") + n + " đơn cũ (trễ > " + RETALERT_RECENT_DAYS + " ngày)";
-  });
-  $("retalert-body").addEventListener("click", function(e){
-    var btn = e.target.closest(".retalert-dismiss");
-    if(!btn) return;
+  function hvkRender(){
+    var g = liveState.groups, nhat = g ? g.nhat : [], feed = hvkState.feed || [], maHuy = {};
+    if(!g && !hvkState.feed) return;
+    nhat.forEach(function(o){ maHuy[o.mvd] = true; });
+    /* đơn huỷ trước giao đôi khi cũng có phiếu trả trên Sapo -> chỉ hiện 1 dòng, nhãn "Huỷ trước giao" */
+    var items = feed.filter(function(o){ return !o.cands.some(function(c){ return maHuy[c]; }); })
+      .concat(nhat.map(function(o){ return { san:o.san, loai:"huy", ma:o.mvd, don:o.ma, ve:o.huy_luc, gio:"", tre:hvkTre(o.huy_luc), quet:null }; }));
+    items.forEach(function(o){ o.nhom = hvkNhom(o.tre); });
+    items.sort(function(a, b){ return (a.quet ? 1 : 0) - (b.quet ? 1 : 0) || a.tre - b.tre || (new Date(b.ve).getTime() - new Date(a.ve).getTime()); });
+    var board = $("hvk-board"), cols = $("hvk-cols"), top = {};
+    Array.prototype.forEach.call(cols.querySelectorAll(".hvk-body"), function(b){ top[b.getAttribute("data-san")] = b.scrollTop; });
+    hvkState.qua = items.filter(function(o){ return o.nhom === "qua"; }).length;
+    board.hidden = !items.length && !hvkState.transit;
+    $("hvk-alert").hidden = !hvkState.qua;
+    $("hvk-alert").textContent = hvkState.qua + " kiện quá 3 ngày";
+    cols.innerHTML = hvkCol(items, "tiktok", "TikTok") + hvkCol(items, "shopee", "Shopee");
+    Array.prototype.forEach.call(cols.querySelectorAll(".hvk-body"), function(b){ b.scrollTop = top[b.getAttribute("data-san")] || 0; });
+    $("hvk-foot").textContent = (hvkState.transit ? "+ " + hvkState.transit + " kiện đang trên đường về (sàn chưa báo về kho). " : "") +
+      "Quét kiện vào “Tích đơn hoàn” là dòng tự mất. Kiện “Huỷ trước giao”: tìm lại kiện, không giao shipper.";
+    if(!$("late-gate").hidden) lateRenderGate(); /* popup đầu ca đang mở -> cập nhật dòng "quá 3 ngày" */
+  }
+  // Nút "Đã xử lý": dùng khi kiện KHÔNG thể quét được nữa (xác định mất hàng, đã khiếu nại, sàn báo sai...) — ghi lý do +
+  // người ẩn vào feed, kiện biến mất khỏi cảnh báo ở mọi nơi (web này, Sổ Vận Hành, báo cáo Telegram).
+  // Kiện tìm thấy và quét bình thường thì KHÔNG cần nút này.
+  $("hvk-board").addEventListener("click", function(e){
+    var more = e.target.closest(".hvk-more");
+    if(more){ var s = more.getAttribute("data-san"); hvkState.mo[s] = !hvkState.mo[s]; hvkRender(); return; }
+    var btn = e.target.closest(".hvk-x");
+    if(!btn){ lateCopy(e); return; }
     var id = btn.getAttribute("data-id");
     var code = btn.getAttribute("data-code");
     if(!confirm('Ẩn kiện "' + code + '" khỏi cảnh báo?\n\nChỉ ẩn khi đã xử lý xong (xác định mất hàng / đã khiếu nại sàn / sàn báo sai...). Nếu kiện về kho thì quét bình thường, không cần ẩn.')) return;
@@ -1846,7 +1847,7 @@
     patchById(T_RETFEED, id, { resolved_at: new Date().toISOString(), resolved_note: note, resolved_by: state.staffName || null }).then(function(){
       loadReturnAlerts();
     }).catch(function(err){
-      btn.disabled = false; btn.textContent = "Đã xử lý — ẩn";
+      btn.disabled = false; btn.textContent = "Đã xử lý";
       console.error(err);
       alert("Ẩn thất bại, thử lại. (Nếu lỗi nhắc cột resolved_at: bảng chưa thêm cột, báo chủ shop chạy SQL bổ sung.)");
     });
@@ -1854,8 +1855,8 @@
 
   /* ---------------- ĐƠN TRÊN SÀN (chốt 19/12/2026) ----------------
      Bảng warehouse_live_orders có đúng 1 dòng = danh sách đơn 2 sàn hãng chưa lấy, job 5 phút/lần ghi đè (8h sáng - 2h đêm).
-     Cột huy = đơn huỷ mà hãng chưa lấy (chốt 22/12/2026). Huỷ + đã tích đi + chưa quét Tích đơn hoàn -> khung đỏ
-     "nhặt lại". Quét kiện đó vào Tích đơn hoàn -> tự ghi loại Huỷ + trạng thái "Huỷ trước khi giao".
+     Cột huy = đơn huỷ mà hãng chưa lấy (chốt 22/12/2026). Huỷ + đã tích đi + chưa quét Tích đơn hoàn -> dòng
+     "Huỷ trước giao" trong thẻ "Hàng về kho". Quét kiện đó vào Tích đơn hoàn -> tự ghi loại Huỷ + trạng thái "Huỷ trước khi giao".
      Trừ đơn đã tích đi theo MÃ VẬN ĐƠN, không trừ theo con số: đơn vừa tích vừa được sàn cập nhật "đã lấy" thì
      mã đó chỉ biến mất 1 lần, không thể trừ 2 lần. Đơn đã tích mà sàn chưa báo lấy -> dòng "Đã tích, hãng chưa lấy"
      để kiện bỏ sót không bị giấu mất. Bảng chưa có / lỗi mạng -> giữ số cũ, không chặn ai. */
@@ -1920,17 +1921,7 @@
         '<span class="live-san"><i class="live-dot"></i>TikTok ' + liveSan(l, "tiktok") + '</span></span>' +
         (c[0] === "huy" ? '<span class="s">Huỷ khi chưa đóng: ' + g.huyChua.length + ' · Hôm qua: ' + g.huyQua.length + '</span>' : c[0] === "cho" ? '<span class="s">Kho đã tích, hãng chưa lấy</span>' : "") + '</button>';
     }).join("");
-    var pick = $("live-pick"), pl = pick.querySelector(".live-pick-list"), pTop = pl ? pl.scrollTop : 0;
-    pick.hidden = !g.nhat.length;
-    pick.innerHTML = !g.nhat.length ? "" : '<b>🛑 Nhặt lại ' + g.nhat.length + ' kiện: khách đã huỷ</b>' +
-      '<p>Kho đã tích đi nhưng hãng chưa lấy. Tìm kiện, <b>không giao shipper</b>. Quét kiện vào “Tích đơn hoàn” là tự hết.</p><div class="live-pick-list">' +
-      g.nhat.map(function(o){
-        var h = new Date(o.huy_luc);
-        return '<div class="late-row"><div><div class="code" data-copy="' + escapeHtml(o.mvd) + '" title="Bấm để copy">' + escapeHtml(o.mvd) + '</div>' +
-          '<div class="meta">' + escapeHtml(PLATFORMS[o.san] || o.san) + ' · đơn ' + escapeHtml(o.ma) + '</div></div>' +
-          '<div class="days">Huỷ ' + fmtTime(h) + " " + fmtDayShort(dateStr(h)) + '</div></div>';
-      }).join("") + '</div>';
-    if(g.nhat.length) pick.querySelector(".live-pick-list").scrollTop = pTop;
+    try { hvkRender(); } catch(e){ console.error(e); } /* đơn huỷ đã tích đi nằm trong thẻ "Hàng về kho" */
     var q = liveState.quet, nowD = new Date(), h = nowD.getHours();
     var stale = (h >= 8 || h < 2) && (nowD.getTime() - q.getTime()) > LIVE_STALE_MIN * 60000 && !(h === 8 && nowD.getMinutes() < LIVE_STALE_MIN);
     var upd = $("live-updated");
@@ -2095,7 +2086,8 @@
     };
     $("late-gate-sub").textContent = "Chào " + state.staffName + ". Còn " + lateGateTotal() + " đơn cần xử lý. Số cập nhật lúc " + fmtTime(liveState.quet) + ".";
     $("late-gate-groups").innerHTML = row("Chưa xử lý", g.chua) + row("Đã xử lý, chưa đóng", g.da) + row("Đã đóng, chưa đi", g.cho) +
-      (g.nhat.length ? row("Nhặt lại: khách đã huỷ", g.nhat, "Kho đã tích đi, cần quét vào Tích đơn hoàn") : "");
+      (g.nhat.length ? row("Nhặt lại: khách đã huỷ", g.nhat, "Kho đã tích đi, cần quét vào Tích đơn hoàn") : "") +
+      (hvkState.qua ? row("Hàng về quá 3 ngày chưa nhận", new Array(hvkState.qua), "Xem thẻ Hàng về kho, check ngay") : "");
     $("late-gate-ok").textContent = "Đã xem — vào làm việc";
   }
   $("late-gate-ok").addEventListener("click", function(){
@@ -2587,7 +2579,7 @@
       } else {
         showToast("returns-toast","ok","Đã tích đơn hoàn "+code+" — "+(laHuy ? LIVE_TT_HUY : RTYPE_LABELS[rtype])+".");
         loadReturnsToday();
-        loadLiveOrders(); // bỏ ngay khỏi khung "nhặt lại"
+        loadLiveOrders(); // bỏ ngay khỏi thẻ "Hàng về kho"
         loadReturnAlerts();
       }
       codeInput.value = "";
