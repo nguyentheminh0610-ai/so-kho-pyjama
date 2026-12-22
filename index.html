@@ -182,13 +182,54 @@
   .kpi .rate.crit{ color:var(--crit-ink); }
   .kpi .rate-den{ font-size:11px; color:var(--ink-3); }
   .kpi-compound{ grid-column:span 2; }
-  .kpi-dots .dots{ display:flex; flex-wrap:wrap; gap:5px 16px; font-size:12px; color:var(--ink-2); margin-top:2px; }
-  .kpi-dots .dots b{ font-weight:700; margin-left:2px; }
-  .kpi-dots .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; }
-  .kpi-dots .dot-gray{ background:var(--ink-3); }
-  .kpi-dots .dot-good{ background:var(--good-ink); }
-  .kpi-dots .dot-crit{ background:var(--crit-ink); }
-  .kpi-dots .dot-warn{ background:var(--warn-ink); }
+  /* Thẻ đầu tab Tổng quan — bố cục anh Minh duyệt demo 18/12/2026, chốt làm thật 22/12/2026 */
+  #kpi-grid{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+  #kpi-grid .tint-crit{ background:var(--crit-soft); }
+  #kpi-grid .tint-good{ background:var(--good-soft); }
+  #kpi-grid .tint-crit .lbl, #kpi-grid .tint-good .lbl{ color:var(--ink-2); }
+  .kpi .plat{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--ink-2); }
+  .kpi .plat b{ color:var(--ink); margin-left:3px; }
+  .kpi .pdot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+  .kpi .pdot.tt{ background:#000; box-shadow:0 0 0 1px var(--ink-3); }
+  .kpi .pdot.sp{ background:var(--shopee); }
+  .kpi .split{ display:grid; grid-template-columns:1fr 1fr; flex:1; }
+  .kpi .half{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .kpi .half + .half{ padding-left:14px; border-left:1px dashed var(--border); }
+  .kpi .split .val{ font-size:30px; }
+  .kpi .staff-cols{ display:grid; grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); row-gap:12px; flex:1; align-items:center; }
+  .kpi .st{ display:flex; flex-direction:column; gap:6px; padding:4px 6px 4px 10px; border-left:1px dashed var(--border); }
+  .kpi .st:first-child{ padding-left:0; border-left:none; }
+  .kpi .st-top{ display:grid; grid-template-columns:auto 1fr; column-gap:8px; align-items:baseline; }
+  .kpi .st .nm{ font-weight:700; font-size:16px; }
+  .kpi .st .pct{ font-size:26px; }
+  .kpi .st-den{ grid-column:2; font-size:13px; color:var(--ink-3); }
+  .kpi .st-err{ font-size:13.5px; color:var(--ink-2); }
+  .kpi .st-err b{ color:var(--ink); }
+  .kpi-minis{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .kpi-mini{ padding:10px 12px; gap:3px; box-shadow:none; background:var(--surface-2); flex:1; }
+  .kpi-mini .lbl{ font-size:10.5px; }
+  .kpi-mini .val{ font-size:18px; }
+  .kpi-mini .foot{ font-size:11px; }
+  .kpi.sup-gap{ border-color:var(--warn); }
+  .kpi .sup-item{ display:flex; gap:8px; align-items:center; padding:6px 0; border-top:1px dashed var(--border-soft); font-size:12.5px; }
+  .kpi .lbl + .sup-item{ border-top:none; }
+  .kpi .sup-item .sup-sw{ margin:0; flex:none; border-color:var(--ink-3); }
+  .kpi .sup-item .ten{ flex:1; min-width:0; font-weight:700; }
+  .kpi .sup-item .ten small{ display:block; font-weight:400; font-size:11.5px; color:var(--ink-3); }
+  .kpi .sup-item .days{ font-family:"Sora"; font-weight:700; font-size:14px; white-space:nowrap; }
+  .kpi .sup-item .days.warn{ color:var(--warn-ink); }
+  .kpi .sup-item .days.crit{ color:var(--crit-ink); }
+  @media (max-width:760px){
+    #kpi-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .kpi .staff-cols{ grid-template-columns:1fr; row-gap:0; }
+    .kpi .st, .kpi .st:first-child{ padding:8px 0; border-left:none; border-top:1px dashed var(--border); }
+    .kpi .st:first-child{ border-top:none; }
+    .kpi .st-top{ grid-template-columns:48px auto 1fr; }
+    .kpi .st .nm{ font-size:14px; }
+    .kpi .st .pct{ font-size:21px; }
+    .kpi .st-den{ grid-column:3; }
+    .kpi .st-den, .kpi .st-err{ font-size:12px; }
+  }
 
   .notice-board{ background:var(--warn-soft); border:1px solid var(--warn); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px; }
   .retalert-board{ background:#fff2f2; border:1px solid #e5484d; }
@@ -296,12 +337,6 @@
   .notice-popup-close{ position:absolute; top:12px; right:12px; width:30px; height:30px; border-radius:50%; border:1px solid var(--border-soft);
     background:var(--surface); color:var(--ink-2); font-size:16px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 
-  .mini-bars{ margin-top:5px; display:flex; flex-direction:column; gap:3px; }
-  .mini-bars .bar-row{ display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ink-2); line-height:1.3; }
-  .mini-bars .bar-row .bar-label{ width:52px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .mini-bars .bar-row .bar-track{ flex:1; height:6px; background:var(--border-soft); border-radius:3px; overflow:hidden; }
-  .mini-bars .bar-row .bar-fill{ height:100%; border-radius:3px; }
-  .mini-bars .bar-row .bar-count{ width:16px; text-align:right; font-weight:700; flex-shrink:0; }
 
   .seg{ display:flex; gap:6px; flex-wrap:wrap; }
   .seg button{ border:1px solid var(--border); background:var(--surface); color:var(--ink-2); font-weight:600; font-size:12.5px;
@@ -789,8 +824,8 @@
   <!-- ================= 3. DASHBOARD (Tổng quan) ================= -->
   <section class="panel" id="panel-dashboard" hidden>
     <div class="kpi-grid" id="kpi-grid">
-      <div class="kpi"><span class="lbl">Số đơn hoàn (tháng này)</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
-      <div class="kpi"><span class="lbl">Số đơn đi (tháng này)</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
+      <div class="kpi"><span class="lbl">Số đơn hoàn</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
+      <div class="kpi"><span class="lbl">Số đơn đi</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
       <div class="kpi"><span class="lbl">Số đơn khiếu nại</span><span class="val">—</span><span class="foot">Đang tải dữ liệu…</span></div>
     </div>
     <div class="card" id="cut-card">
@@ -1083,7 +1118,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 e (thẻ Đã đóng, chưa đi + huỷ trước giao chỉ tính đơn đã tích)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 f (Tổng quan: bố cục thẻ mới, cảnh báo vật tư)</span></p>
 </div>
 
 <script>
@@ -3145,8 +3180,14 @@
       var complaintMonthRows = results[4];
       var errLogMonthRows = results[5];
 
-      var t = 0, s = 0;
-      returnsRows.forEach(function(e){ if(e.platform==="tiktok") t++; else if(e.platform==="shopee") s++; });
+      function platLine(rows){
+        var t = 0, s = 0;
+        rows.forEach(function(e){ if(e.platform==="tiktok") t++; else if(e.platform==="shopee") s++; });
+        var khac = rows.length - t - s;
+        return '<div class="plat"><span><span class="pdot tt"></span>TikTok<b>'+t+'</b></span>' +
+          '<span><span class="pdot sp"></span>Shopee<b>'+s+'</b></span>' +
+          (khac ? '<span>Khác<b>'+khac+'</b></span>' : '') + '</div>';
+      }
 
       var notSent = 0, crSuccess = 0, crFail = 0, crPending = 0;
       complaintMonthRows.forEach(function(e){
@@ -3164,51 +3205,37 @@
         else if(e.error_type === "khach_quan") errKhachQuan++;
       });
       var totalErrShop = errKhoVan + errSanPham + errKhachQuan;
-      var errMax = Math.max(errKhoVan, errSanPham, errKhachQuan, 1);
-      function errBarRow(label, val, colorVar){
-        return '<div class="bar-row"><span class="bar-label">'+label+'</span>' +
-          '<span class="bar-track"><span class="bar-fill" style="width:'+Math.round(val/errMax*100)+'%; background:'+colorVar+';"></span></span>' +
-          '<span class="bar-count">'+val+'</span></div>';
-      }
-
-      var kpis = [
-        { lbl:"Số đơn hoàn (tháng này)", val: returnsRows.length, foot: t+" TikTok · "+s+" Shopee" },
-        { lbl:"Số đơn đi (tháng này)", val: outboundRows.length, foot:"Tổng cả hai sàn" }
-      ];
-      var tilesHtml = kpis.map(function(k){
-        return '<div class="kpi"><span class="lbl">'+k.lbl+'</span><span class="val tabular">'+k.val+'</span><span class="foot '+(k.cls||"")+'">'+k.foot+'</span></div>';
-      }).join("");
-      tilesHtml += '<div class="kpi kpi-compound kpi-dots"><span class="lbl">Khiếu nại (tháng này)</span>' +
-          '<span class="val tabular">'+totalComplaints+'</span>' +
-          '<div class="dots">' +
-            '<span><span class="dot dot-gray"></span>Chưa gửi <b>'+notSent+'</b></span>' +
-            '<span><span class="dot dot-good"></span>Thành công <b>'+crSuccess+'</b></span>' +
-            '<span><span class="dot dot-crit"></span>Thất bại <b>'+crFail+'</b></span>' +
-            '<span><span class="dot dot-warn"></span>Đang chờ <b>'+crPending+'</b></span>' +
-          '</div></div>';
-      tilesHtml += '<div class="kpi kpi-compound"><span class="lbl" title="Tính theo ngày tích đơn, không theo ngày ghi lỗi">Lỗi shop trong tháng</span>' +
-          '<span class="val tabular">'+totalErrShop+'</span>' +
-          '<div class="mini-bars">' +
-            errBarRow("Kho vận", errKhoVan, "var(--ink-3)") +
-            errBarRow("Sản phẩm", errSanPham, "var(--warn-ink)") +
-            errBarRow("Khách quan", errKhachQuan, "var(--crit-ink)") +
-          '</div></div>';
       // Tỷ lệ lỗi Kho vận — chỉ số quyết định thưởng chất lượng của nhân viên kho
       // (quy chế 20/10/2026), đưa lên Tổng quan để theo dõi cả tháng chứ không
       // đợi tới lúc chốt lương mới biết đã vượt ngưỡng.
       var khoVanDenom = outboundRows.length;   // chỉ đơn ĐI — lỗi Kho vận sinh lúc đóng đơn gửi đi (chủ shop chốt 29/10/2026)
       var khoVanRate = khoVanDenom ? errKhoVan / khoVanDenom : null;
       var rateCls = khoVanRate === null ? "" : (khoVanRate < 0.005 ? "good" : (khoVanRate <= 0.01 ? "warn" : "crit"));
-      var rateNote = khoVanRate === null ? "chưa có đơn nào trong tháng"
-        : (khoVanRate < 0.005 ? "dưới 0,5% — thưởng chất lượng đủ 500.000đ"
-          : (khoVanRate <= 0.01 ? "0,5–1% — thưởng chất lượng còn 250.000đ"
-            : "trên 1% — mất thưởng chất lượng"));
-      tilesHtml += '<div class="kpi"><span class="lbl">Tỷ lệ lỗi Kho vận (tháng này)</span>' +
-          '<span class="val tabular '+rateCls+'">'+(khoVanRate === null ? "—" : (khoVanRate*100).toFixed(2).replace(".", ",")+"%")+'</span>' +
-          '<span class="foot">'+errKhoVan+' lỗi / '+khoVanDenom+' đơn đi · '+rateNote+'</span></div>';
-      kpiGrid.innerHTML = tilesHtml;
+      /* Bố cục anh Minh chốt 22/12/2026: 2 ô đơn có nền màu; lỗi shop gộp tỷ lệ kho vận (trái %, phải số lỗi);
+         lỗi nhân viên gộp 1 thẻ, % là số chính; khiếu nại + lỗi chưa tra được xếp chồng, nhỏ; cảnh báo vật tư.
+         Các ô có id điền sau, ô nào có số thì tự điền ô đó. */
+      kpiGrid.innerHTML =
+        '<div class="kpi tint-crit"><span class="lbl">Số đơn hoàn</span><span class="val tabular">'+returnsRows.length+'</span>'+platLine(returnsRows)+'</div>' +
+        '<div class="kpi tint-good"><span class="lbl">Số đơn đi</span><span class="val tabular">'+outboundRows.length+'</span>'+platLine(outboundRows)+'</div>' +
+        '<div class="kpi kpi-compound"><span class="lbl" title="Tính theo ngày tích đơn, không theo ngày ghi lỗi">Lỗi shop trong tháng</span><div class="split">' +
+          '<div class="half"><span class="foot">Tỷ lệ lỗi kho vận</span>' +
+            '<span class="val tabular '+rateCls+'">'+(khoVanRate === null ? "—" : (khoVanRate*100).toFixed(2).replace(".", ",")+"%")+'</span></div>' +
+          '<div class="half"><span class="foot">Số lỗi</span><span class="val tabular">'+totalErrShop+'</span>' +
+            '<span class="foot">Kho vận: <b>'+errKhoVan+'</b> · Sản phẩm: <b>'+errSanPham+'</b>' +
+            (errKhachQuan ? ' · Khách quan: <b>'+errKhachQuan+'</b>' : '')+'</span></div>' +
+        '</div></div>' +
+        '<div class="kpi kpi-compound"><span class="lbl">Lỗi kho vận theo nhân viên</span><div class="staff-cols" id="dash-staff"><span class="foot">Đang tải…</span></div></div>' +
+        '<div class="kpi-minis">' +
+          '<div class="kpi kpi-mini"><span class="lbl">Khiếu nại</span><span class="val tabular">'+totalComplaints+'</span>' +
+            '<span class="foot">Chưa gửi '+notSent+' · Thành công '+crSuccess+' · Thất bại '+crFail+' · Đang chờ '+crPending+'</span></div>' +
+          '<div class="kpi kpi-mini"><span class="lbl">Lỗi chưa tra được người</span><span class="val tabular" id="dash-untraced">—</span>' +
+            '<span class="foot">mã không có trong sổ đã quét</span></div>' +
+        '</div>' +
+        '<div class="kpi" id="dash-sup"></div>';
+      renderDashSup();
+      loadSupplies(); // đơn vừa tích thêm thì số ngày giấy còn lại cũng đổi
 
-      renderStaffErrorCards(errLogMonthRows, outboundRows, tilesHtml);
+      renderStaffErrorCards(errLogMonthRows, outboundRows);
       renderDashOutstanding(outstandingRows);
       renderDashSurplus(surplusRows);
       updateListsBadge();
@@ -3217,14 +3244,13 @@
 
   /* Chỉ số lỗi theo TỪNG NHÂN VIÊN (chủ shop yêu cầu 21/10/2026).
      Sổ lỗi không ghi ai gây lỗi, nên quy trách nhiệm bằng cách tra mã vận đơn
-     sang người đã quét đơn đó (mục 2 đơn đi / mục 1 đơn hoàn) — tra xong mới vẽ
-     thêm thẻ vào lưới KPI, không chặn phần còn lại của Tổng quan.
+     sang người đã quét đơn đó (mục 2 đơn đi / mục 1 đơn hoàn) — tra xong mới điền
+     vào thẻ, không chặn phần còn lại của Tổng quan.
      Chỉ đếm lỗi KHO VẬN: lỗi sản phẩm là của nhà cung cấp, lỗi khách quan là của
      khách — không phải việc của người đóng đơn. */
-  function renderStaffErrorCards(errRows, outRows, baseHtml){
-    var kpiGrid = $("kpi-grid");
+  function renderStaffErrorCards(errRows, outRows){
+    var box = $("dash-staff"), untracedEl = $("dash-untraced");
     var khoVanRows = (errRows || []).filter(function(e){ return e.error_type === "kho_van"; });
-    if(!khoVanRows.length) return;
     // Mẫu số cho tỷ lệ lỗi của từng người = số đơn ĐI chính người đó quét trong
     // tháng (chủ shop chốt 29/10/2026, trước đó cộng cả đơn hoàn vào). Lỗi Kho vận
     // là giao thiếu/giao nhầm — chỉ phát sinh khi đóng đơn gửi đi, nên không cộng
@@ -3247,7 +3273,7 @@
       countOut(b, "chung");
     });
     fetchPackerInfoByCodes(khoVanRows.map(function(e){ return e.code; })).then(function(map){
-      if(kpiGrid.innerHTML.indexOf(baseHtml) !== 0) return;   // dashboard đã vẽ lại trong lúc chờ
+      if($("dash-staff") !== box) return;   // dashboard đã vẽ lại trong lúc chờ
       var byStaff = {}, order = [], unknown = 0;
       khoVanRows.forEach(function(e){
         var f = map[errKey(e.code)], shares = errShares(e.reason);
@@ -3275,24 +3301,19 @@
         var den = sc.rieng + sc.chung / 2;   // chỉ đơn ĐI của chính người đó — lỗi giao thiếu/giao nhầm sinh lúc đóng đơn gửi đi, không liên quan đơn hoàn (chủ shop chốt 29/10/2026)
         var rate = den ? s.total / den : null;
         var cls = rate === null ? "" : (rate < 0.005 ? "good" : (rate <= 0.01 ? "warn" : "crit"));
-        var rateLine = rate === null
-          ? '<span class="rate">chưa quét đơn đi nào tháng này</span>'
-          : '<span class="rate '+cls+'">'+(rate*100).toFixed(2).replace(".", ",")+'%</span>' +
-            '<span class="rate-den">trên '+String(den).replace(".", ",")+' đơn đi'+(sc.chung ? ' ('+sc.rieng+' riêng + '+sc.chung+' chung × 0,5)' : '')+'</span>';
         var vn = function(n){ return String(n).replace(".", ","); };   // 17.5 -> 17,5
-        var foot = "Giao thiếu <b>"+vn(s.thieu)+"</b> · Giao nhầm <b>"+vn(s.nham)+"</b>" + (s.khac ? " · Khác <b>"+vn(s.khac)+"</b>" : "");
-        return '<div class="kpi"><span class="lbl">Lỗi kho vận · '+escapeHtml(s.name)+'</span>' +
-          '<span class="val tabular'+(s.total ? " crit" : "")+'">'+vn(s.total)+'</span>' +
-          '<span class="foot">'+foot+'</span>' +
-          '<span class="rate-row">'+rateLine+'</span></div>';
+        var loi = s.total ? vn(s.total)+" lỗi: thiếu <b>"+vn(s.thieu)+"</b> · nhầm <b>"+vn(s.nham)+"</b>" + (s.khac ? " · khác <b>"+vn(s.khac)+"</b>" : "") : "0 lỗi";
+        return '<div class="st"><div class="st-top"><span class="nm">'+escapeHtml(s.name)+'</span>' +
+          '<span class="rate pct tabular '+cls+'">'+(rate === null ? "—" : (rate*100).toFixed(2).replace(".", ",")+"%")+'</span>' +
+          '<span class="st-den tabular"'+(sc.chung ? ' title="'+sc.rieng+' đơn riêng + '+sc.chung+' đơn chung × 0,5"' : '')+'>'+vn(den)+' đơn</span></div>' +
+          '<div class="st-err">'+loi+'</div></div>';
       }).join("");
-      if(unknown){
-        html += '<div class="kpi"><span class="lbl">Lỗi chưa tra được người</span>' +
-          '<span class="val tabular">'+unknown+'</span>' +
-          '<span class="foot">mã đơn không có trong sổ đã quét — đơn cũ hoặc gõ sai mã</span></div>';
-      }
-      kpiGrid.innerHTML = baseHtml + html;
-    }).catch(function(err){ console.error("staff error cards", err); });
+      box.innerHTML = html || '<span class="foot">Tháng này chưa có đơn đi nào.</span>';
+      untracedEl.textContent = unknown;
+    }).catch(function(err){
+      console.error("staff error cards", err);
+      if($("dash-staff") === box) box.innerHTML = '<span class="foot">Không tải được, thử mở lại tab.</span>';
+    });
   }
   /* ================= 6. LƯƠNG (20/10/2026, sửa 01/11/2026) =================
      Tính thẳng từ dữ liệu quét của Sổ Kho, theo quy chế chủ shop chốt 20/10/2026
@@ -5211,10 +5232,37 @@
     return { left:left, days:days, gap:gap, mua:mua };
   }
 
+  /* Thẻ "Cảnh báo vật tư" ở Tổng quan (chốt 22/12/2026): chỉ hiện loại còn <= SUP_WARN ngày,
+     cùng số liệu với tab 7. supDash = null khi chưa tải xong, { err } khi lỗi, { list } khi có số. */
+  var supDash = null;
+  function renderDashSup(){
+    var box = $("dash-sup"); if(!box) return;
+    var h = '<span class="lbl">Cảnh báo vật tư</span>', gap = [];
+    if(!supDash) h += '<span class="foot">Đang tải…</span>';
+    else if(supDash.err) h += '<span class="foot">Không tải được dữ liệu vật tư.</span>';
+    else {
+      gap = supDash.list.filter(function(x){ return x.c.gap; }).sort(function(a, b){ return a.c.days - b.c.days; });
+      h += gap.map(function(x){
+        var c = x.c;
+        return '<div class="sup-item"><span class="sup-sw" style="background:'+x.t.mau+'"></span>' +
+          '<span class="ten">'+x.t.ten+'<small>mua thêm '+supNum(c.mua)+' '+x.t.dv+'</small></span>' +
+          '<span class="days tabular '+(c.days < 3 ? "crit" : "warn")+'">'+(c.days < 1 ? "Dưới 1" : Math.floor(c.days))+' ngày</span></div>';
+      }).join("");
+      var thieu = supDash.list.filter(function(x){ return x.c.left === null; }).map(function(x){ return x.t.ten; });
+      var chuaTinh = supDash.list.some(function(x){ return x.c.left !== null && x.c.days === null; });
+      if(!gap.length && !thieu.length && !chuaTinh) h += '<span class="foot good">Vật tư đủ dùng trên '+SUP_WARN+' ngày</span>';
+      if(thieu.length) h += '<span class="foot">Chưa điền tồn: '+thieu.join(", ")+'</span>';
+      if(chuaTinh) h += '<span class="foot">Chưa tính được số ngày còn lại</span>';
+    }
+    box.innerHTML = h;
+    box.classList.toggle("sup-gap", gap.length > 0);
+  }
+
   function supRender(rows, out){
     var now = Date.now();
     var line = supTimeline(rows), cur = line[line.length - 1];
     var list = SUP_TYPES.map(function(t){ return { t:t, c:supCalc(t, rows, out, now, line) }; });
+    supDash = { list:list }; renderDashSup();
     var tyTxt = SUP_TL.map(function(x){ return x.p.replace("4+", "4 SP trở lên").replace(/^(\d)$/, "$1 SP") + " " + supNum(cur.ty[x.p] * 100) + "%"; }).join(" · ");
     SUP_TL.forEach(function(x){ var el = $("sup-ty-" + x.k); if(el && document.activeElement !== el && !el.dataset.dirty) el.value = supNum(cur.ty[x.p] * 100).replace(",", "."); });
     supTySum();
@@ -5263,6 +5311,7 @@
       return supLoadOut(rows).then(function(out){ supRender(rows, out); });
     }).catch(function(err){
       console.error(err);
+      supDash = { err:true }; renderDashSup();
       $("sup-sub").textContent = /PGRST205|42P01|does not exist|schema cache/i.test(String(err && err.message))
         ? "Chưa tạo bảng vật tư trên Supabase — chạy file 05-vat-tu.sql trong SQL Editor rồi tải lại trang."
         : "Không tải được dữ liệu vật tư, thử tải lại trang.";
