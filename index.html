@@ -818,7 +818,6 @@
         <label class="field-label" id="unpacked-note-label">Ghi chú (không bắt buộc)</label>
         <input type="text" id="unpacked-note" placeholder="Ghi chú thêm nếu cần…" autocomplete="off" />
         <p class="hint" id="unpacked-note-hint" hidden style="color:var(--crit);">Chọn "Khác" thì bắt buộc ghi lý do chi tiết, tối thiểu 10 ký tự.</p>
-        <div id="unpacked-stale-warn" class="hint" hidden style="margin-top:10px;"></div>
 
         <button class="btn" id="unpacked-submit">Ghi lại đơn chưa đóng</button>
         <div class="toast" id="unpacked-toast"></div>
@@ -1171,7 +1170,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 q (Cài đặt lương có mã PIN trong Nhân sự)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 r (bỏ cảnh báo đơn treo 7 ngày, đã có tab Đơn tồn)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223p"></script>
@@ -1242,7 +1241,6 @@
   var UNPACKED_LOCK = "[Quản lý: kho còn hàng]"; // dấu khoá (04/12/2026): mã đã bị quản lý gỡ "Hết hàng" thì không ghi "Hết hàng" lại được
   var UNPACKED_HH_DAYS = 3;  // "Hết hàng" chỉ miễn tính trễ 3 ngày kể từ lần ghi đầu tiên (chốt 04/12/2026)
   var UNPACKED_OTHER_MIN = 10; // "Khác" phải ghi lý do chi tiết tối thiểu 10 ký tự (database cũng kiểm)
-  var UNPACKED_STALE_DAYS = 7; // quản lý được cảnh báo nhẹ khi đơn treo quá 7 ngày
   var RECON_PERIODS = 3; // gộp 3 kỳ báo cáo gần nhất khi đối chiếu tự động
 
   /* Tự nhận diện sàn qua mã vận đơn (mã đơn vị vận chuyển in trên tem):
@@ -3006,7 +3004,6 @@
   function loadUnpackedToday(){
     sbGet(T_UNPACKED+"?scan_date=eq."+todayStr()+"&order=created_at.desc").then(function(rows){
       renderUnpackedToday(rows);
-      loadUnpackedStaleWarn();
     }).catch(function(){});
   }
   function renderUnpackedToday(rows){
@@ -3089,27 +3086,8 @@
   }
   $("unpacked-reason").addEventListener("change", syncUnpackedNoteRequired);
   syncUnpackedNoteRequired();
-  /* Cảnh báo nhẹ cho QUẢN LÝ (không chặn): đơn ghi "chưa đóng được" quá 7 ngày mà vẫn chưa thấy
-     trong Tích đơn đi. Không có danh sách "hết hàng còn treo" — hôm nay vẫn hết thì bạn tích lại hôm nay. */
-  function loadUnpackedStaleWarn(){
-    var box = $("unpacked-stale-warn");
-    box.hidden = true;
-    if(!payIsManager(state.staffName)) return;
-    var cut = new Date(); cut.setDate(cut.getDate() - UNPACKED_STALE_DAYS);
-    var since = new Date(); since.setDate(since.getDate() - 60);
-    Promise.all([
-      sbGetAll(T_UNPACKED+"?select=code,scan_date&scan_date=gte."+dateStr(since)+"&scan_date=lt."+dateStr(cut)+"&order=id.asc"),
-      sbGetAll(T_OUTBOUND+"?select=code&scan_date=gte."+dateStr(since)+"&order=id.asc")
-    ]).then(function(r){
-      var sent = {}; r[1].forEach(function(x){ sent[x.code] = 1; });
-      var stale = {}; r[0].forEach(function(x){ if(!sent[x.code]) stale[x.code] = x.scan_date; });
-      var codes = Object.keys(stale);
-      if(!codes.length) return;
-      box.hidden = false;
-      box.innerHTML = '⚠️ <b>'+codes.length+' đơn</b> ghi chưa đóng được quá '+UNPACKED_STALE_DAYS+' ngày mà chưa thấy đi: ' +
-        codes.slice(0,8).map(function(c){ return '<span class="mono">'+escapeHtml(c)+'</span>'; }).join(", ") + (codes.length>8 ? " …" : "");
-    }).catch(function(){});
-  }
+  /* Đã BỎ dòng "đơn ghi chưa đóng được quá 7 ngày" (chủ shop chốt 23/12/2026): chỉ nhìn Sổ Kho nên báo cả đơn đã huỷ,
+     lại tải mã đơn đi 60 ngày mỗi 6 giây. Việc này nay do tab Đơn tồn làm, lấy sàn làm gốc. */
   $("unpacked-submit").addEventListener("click", submitUnpacked);
   $("unpacked-code").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); submitUnpacked(); } });
 
