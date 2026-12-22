@@ -347,6 +347,17 @@
   .toast{ margin-top:10px; padding:9px 11px; border-radius:8px; font-size:12.5px; font-weight:600; display:none; }
   .toast.ok{ display:block; background:var(--good-soft); color:var(--good-ink); }
   .toast.dup{ display:block; background:var(--warn-soft); color:var(--warn-ink); }
+  /* ĐƠN TÍCH TRÙNG (18/12/2026): màn hình đỏ khoá quét — bạn kho phải bấm tay mới quét tiếp */
+  .duplock{ position:fixed; inset:0; z-index:400; background:#c62020; color:#fff; display:flex; align-items:center; justify-content:center; padding:24px; animation:duplock-blink 0.9s steps(2,start) infinite; }
+  .duplock[hidden]{ display:none; }
+  @keyframes duplock-blink{ 50%{ background:#8f0f0f; } }
+  .duplock-box{ max-width:720px; width:100%; text-align:center; }
+  .duplock-title{ font-size:clamp(40px, 9vw, 88px); font-weight:900; letter-spacing:.02em; line-height:1.05; margin:0 0 14px; }
+  .duplock-code{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:clamp(22px, 4.5vw, 40px); font-weight:800; background:rgba(0,0,0,.25); border-radius:10px; padding:8px 14px; display:inline-block; margin-bottom:14px; word-break:break-all; }
+  .duplock-info{ font-size:clamp(16px, 2.6vw, 22px); font-weight:600; margin:0 0 10px; line-height:1.45; }
+  .duplock-hint{ font-size:15px; opacity:.92; margin:0 0 22px; line-height:1.5; }
+  .duplock-btn{ font:inherit; font-size:20px; font-weight:800; background:#fff; color:#8f0f0f; border:0; border-radius:12px; padding:16px 28px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.3); }
+  .duplock-btn:disabled{ opacity:.55; cursor:default; }
   .toast.err{ display:block; background:var(--crit-soft); color:var(--crit-ink); }
 
   .scan-modal{ position:fixed; inset:0; background:rgba(15,23,20,.72); z-index:60; display:flex;
@@ -669,6 +680,17 @@
     </div>
   </section>
 
+  <!-- ĐƠN TÍCH TRÙNG (18/12/2026): màn hình đỏ toàn trang khi quét trúng mã đã tích đi -->
+  <div class="duplock" id="duplock" hidden role="alertdialog" aria-modal="true" aria-labelledby="duplock-title">
+    <div class="duplock-box">
+      <p class="duplock-title" id="duplock-title">⚠ ĐƠN TRÙNG</p>
+      <div class="duplock-code" id="duplock-code"></div>
+      <p class="duplock-info" id="duplock-info">Mã này đã được tích đi rồi.</p>
+      <p class="duplock-hint">Kiện này đang <b>trùng mã vận đơn</b> với 1 kiện đã tích — <b>nhấc kiện này ra, để riêng</b>, không giao cho shipper.<br>Sổ Kho đang khoá: quét tiếp sẽ không ăn cho tới khi bấm nút dưới.</p>
+      <button type="button" class="duplock-btn" id="duplock-ok">Đã để riêng kiện này — quét tiếp</button>
+    </div>
+  </div>
+
   <!-- ================= 2. OUTBOUND (đơn giản: chỉ nhập mã) ================= -->
   <section class="panel" id="panel-outbound" hidden>
     <div class="scan-layout">
@@ -807,6 +829,7 @@
           <button type="button" data-v="outbound">Đơn đi</button>
           <button type="button" data-v="returns" class="on">Đơn hoàn</button>
           <button type="button" data-v="unpacked">Đã in nhưng chưa đóng được</button>
+          <button type="button" data-v="dup">Đơn tích trùng</button>
         </div>
       </div>
 
@@ -859,6 +882,31 @@
         <p class="hint" style="margin:0 0 10px;">Mỗi cột là 1 ngày, xếp từ trái sang phải — cuộn ngang để xem hết. Gõ mã vào ô tìm kiếm để lọc nhanh.</p>
         <div class="daygrid-topscroll" id="outlist-topscroll"><div id="outlist-topscroll-inner"></div></div>
         <div class="daygrid" id="outlist-daygrid"><div class="empty-state">Đang tải…</div></div>
+      </div>
+
+      <!-- ĐƠN TÍCH TRÙNG (thêm 18/12/2026): mỗi lần quét trùng ở Tích đơn đi = 1 dòng -->
+      <div id="lists-dup-view" hidden>
+        <div class="filter-row" style="margin-top:12px;">
+          <input type="text" id="duplist-search" placeholder="Tìm mã đơn…" autocomplete="off" />
+          <select id="duplist-range">
+            <option value="7">7 ngày qua</option>
+            <option value="30">30 ngày qua</option>
+            <option value="thismonth" selected>Tháng này</option>
+            <option value="lastmonth">Tháng trước</option>
+            <option value="custom">Chọn tháng khác…</option>
+          </select>
+          <input type="month" id="duplist-month" hidden />
+          <button class="btn ghost small" id="duplist-refresh">Làm mới</button>
+          <button class="btn ghost small" id="duplist-export">⬇ Xuất Excel</button>
+        </div>
+        <div id="duplist-summary" style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px;"></div>
+        <p class="hint" style="margin:0 0 10px;">Mỗi <b>lần</b> quét trúng mã đã tích đi là 1 dòng (1 mã quét lại 3 lần = 3 dòng). Lần quét trùng <b>không</b> được lưu thành đơn, không đổi số đơn và lương. Cột <b>Cách lần đầu</b>: vài giây thường là máy quét đọc dính 2 lần cùng 1 phiếu; vài phút – vài giờ thường là <b>có 2 kiện cùng mã</b> (in trùng phiếu); khác ngày là phiếu cũ bị in lại / quét lại. Chỉ ghi từ 18/12/2026, trước đó Sổ Kho không lưu.</p>
+        <div class="twrap">
+          <table>
+            <thead><tr><th>Giờ quét trùng</th><th>Mã vận đơn</th><th>Sàn</th><th>Người quét trùng</th><th>Lần tích đầu</th><th>Cách lần đầu</th></tr></thead>
+            <tbody id="duplist-body"><tr class="empty-row"><td colspan="6">Đang tải…</td></tr></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- ĐÃ IN NHƯNG CHƯA ĐÓNG ĐƯỢC (thêm 04/12/2026): xem lại theo ngày + quản lý sửa/xoá -->
@@ -1025,7 +1073,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 (tỷ lệ lỗi: đơn chung tính 0,5 đơn và 0,5 lỗi mỗi người)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 22/12/2026 c (còi + màn đỏ khi quét đơn trùng)</span></p>
 </div>
 
 <script>
@@ -2204,6 +2252,7 @@
     $("lists-returns-view").hidden = (v !== "returns");
     $("lists-outbound-view").hidden = (v !== "outbound");
     $("lists-unpacked-view").hidden = (v !== "unpacked");
+    $("lists-dup-view").hidden = (v !== "dup");
     loadLists();
   });
 
@@ -2531,15 +2580,120 @@
     }
     return null;
   }
+  /* ================= ĐƠN TÍCH TRÙNG (anh Minh chốt 18/12/2026) =================
+     Lý do: 17/12 TikTok ghi in 964 nhãn trong khi phiếu thật ~369 -> kho in trùng phiếu, kiện trùng có thể
+     đi theo shipper. Trước đây quét trùng chỉ hiện dòng chữ vàng 5 giây, bạn kho quét liên tục không nhìn
+     màn hình nên không thấy. Giờ:
+       - Âm thanh phát từ SỔ KHO (loa máy đang mở sổ), không phải máy quét: "tít" ngắn = tích được,
+         còi hú lặp lại = TRÙNG, 2 tiếng trầm = mã lỗi. Nên tắt/vặn nhỏ tiếng của máy quét để chỉ nghe sổ.
+       - Trùng: màn hình đỏ toàn trang, KHOÁ quét (mọi phím, kể cả Enter của máy quét, đều bị nuốt) cho tới
+         khi bạn kho bấm/chạm nút bằng tay. Bạn kho tự mở được (chốt: không bắt quản lý), vì có danh sách để soát.
+       - Mỗi lần quét trùng ghi 1 dòng vào warehouse_outbound_dup_log (SQL: sokho-luong-moi/06-don-tich-trung.sql),
+         xem ở mục 4. Danh sách -> "Đơn tích trùng". Quét dính tay vài giây cũng tính (không miễn trừ). */
+  var T_OUTDUP = "warehouse_outbound_dup_log";
+  var sfxCtx = null;
+  function sfxReady(){
+    try {
+      if(!sfxCtx){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null; sfxCtx = new AC(); }
+      if(sfxCtx.state === "suspended") sfxCtx.resume();
+      return sfxCtx;
+    } catch(e){ return null; }
+  }
+  // Trình duyệt chỉ cho phát tiếng sau khi người dùng đã bấm/gõ — máy quét gõ phím nên mở khoá luôn từ lần quét đầu.
+  ["keydown","pointerdown","touchstart"].forEach(function(ev){ window.addEventListener(ev, sfxReady, { passive:true }); });
+  function sfxTone(freq, startAt, dur, type, vol){
+    var ctx = sfxReady(); if(!ctx) return;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "square"; o.frequency.value = freq;
+    var t0 = ctx.currentTime + startAt;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.5, t0 + 0.01);
+    g.gain.setValueAtTime(vol || 0.5, t0 + dur - 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function sfxOk(){ sfxTone(1568, 0, 0.09, "sine", 0.35); }
+  function sfxErr(){ sfxTone(330, 0, 0.16, "square", 0.4); sfxTone(330, 0.22, 0.16, "square", 0.4); }
+  function sfxDupOnce(){ for(var i=0; i<6; i++){ sfxTone(i%2 ? 620 : 1250, i*0.28, 0.26, "sawtooth", 0.9); } }
+  var dupAlarmTimer = null;
+  function dupAlarmStart(){ dupAlarmStop(); sfxDupOnce(); dupAlarmTimer = setInterval(sfxDupOnce, 2400); }
+  function dupAlarmStop(){ if(dupAlarmTimer){ clearInterval(dupAlarmTimer); dupAlarmTimer = null; } }
+
+  var dupLocked = false, dupLockAt = 0;
+  // Khoá: nuốt mọi phím khi màn hình đỏ đang bật (máy quét gõ mã + Enter sẽ không lọt xuống ô quét, cũng không "bấm" được nút).
+  ["keydown","keypress","beforeinput"].forEach(function(ev){
+    window.addEventListener(ev, function(e){
+      if(!dupLocked) return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
+  });
+  function fmtGap(ms){
+    var s = Math.max(0, Math.round(ms/1000));
+    if(s < 60) return s+" giây";
+    var m = Math.round(s/60);
+    if(m < 60) return m+" phút";
+    var h = Math.floor(m/60), mm = m % 60;
+    if(h < 24) return h+" giờ"+(mm ? " "+mm+" phút" : "");
+    var d = Math.floor(h/24), hh = h % 24;
+    return d+" ngày"+(hh ? " "+hh+" giờ" : "");
+  }
+  function dupFirstText(first, nowMs){
+    if(!first) return "Mã này đã được tích đi rồi.";
+    var day = dateStr(new Date(first.scanned_at));
+    return "Đã được <b>"+escapeHtml(first.staff || "—")+"</b> tích lúc <b>"+fmtTime(first.scanned_at)+"</b>" +
+      (day === todayStr() ? " hôm nay" : " ngày "+fmtDate(day)) +
+      " · cách đây "+fmtGap(nowMs - new Date(first.scanned_at).getTime());
+  }
+  function showDupLock(code){
+    dupLocked = true; dupLockAt = Date.now();
+    $("duplock-code").textContent = code;
+    $("duplock-info").innerHTML = "Đang tra lần tích đầu…";
+    var btn = $("duplock-ok");
+    btn.disabled = true; // chờ 1,5 giây mới cho bấm — tránh vô tình chạm tắt ngay khi chưa đọc
+    setTimeout(function(){ btn.disabled = false; }, 1500);
+    $("duplock").hidden = false;
+    $("outbound-code").readOnly = true; // khoá cả ô quét, mã quét lúc đang đỏ không lọt vào
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    dupAlarmStart();
+  }
+  function hideDupLock(){
+    dupLocked = false; dupAlarmStop();
+    $("duplock").hidden = true;
+    var inp = $("outbound-code"); inp.readOnly = false; inp.value = ""; inp.focus();
+  }
+  $("duplock-ok").addEventListener("click", function(e){
+    if(e.detail === 0) return; // click do bàn phím (Enter/Space) sinh ra -> bỏ, phải bấm/chạm thật
+    if(Date.now() - dupLockAt < 1500) return;
+    hideDupLock();
+  });
+  // Ghi 1 dòng vào sổ đơn trùng + hiện "ai tích lần đầu, lúc nào". Lỗi ghi log không chặn việc khoá.
+  function recordOutboundDup(code, platform, staff){
+    var nowMs = Date.now();
+    sbGet(T_OUTBOUND+"?code=ilike."+encodeURIComponent(code)+"&select=staff,scanned_at,scan_date&order=scanned_at.asc&limit=1").then(function(rows){
+      var first = rows && rows[0];
+      $("duplock-info").innerHTML = dupFirstText(first, nowMs);
+      return insertRow(T_OUTDUP, {
+        scan_date: todayStr(), code: code, platform: platform || null, staff: staff || null,
+        first_scanned_at: first ? first.scanned_at : null, first_staff: first ? (first.staff || null) : null,
+        first_scan_date: first ? first.scan_date : null
+      });
+    }).catch(function(err){
+      console.error("Không ghi được sổ đơn trùng (đã chạy 06-don-tich-trung.sql chưa?)", err);
+      if(/Đang tra/.test($("duplock-info").textContent)) $("duplock-info").textContent = "Mã này đã được tích đi rồi.";
+    });
+  }
+
   function submitOutbound(){
+    if(dupLocked) return;
     var codeInput = $("outbound-code");
     var norm = normalizeScanCode(codeInput.value);
-    if(norm.err){ showToast("outbound-toast","err",norm.err); codeInput.select(); return; }
+    if(norm.err){ sfxErr(); showToast("outbound-toast","err",norm.err); codeInput.select(); return; }
     var code = norm.code;
     if(!code) return;
-    if(!state.connected){ showToast("outbound-toast","err","Chưa kết nối được dữ liệu, thử lại sau."); return; }
-    if(!state.staffName){ showToast("outbound-toast","err","Chọn tên người đang trực ở góc trên trước đã."); promptPickStaff(); return; }
-    if(!state.outboundPlatform){ showToast("outbound-toast","err","Chưa nhận diện được sàn qua mã này — kiểm tra lại mã vận đơn."); return; }
+    if(!state.connected){ sfxErr(); showToast("outbound-toast","err","Chưa kết nối được dữ liệu, thử lại sau."); return; }
+    if(!state.staffName){ sfxErr(); showToast("outbound-toast","err","Chọn tên người đang trực ở góc trên trước đã."); promptPickStaff(); return; }
+    if(!state.outboundPlatform){ sfxErr(); showToast("outbound-toast","err","Chưa nhận diện được sàn qua mã này — kiểm tra lại mã vận đơn."); return; }
 
     var suspect = findSuspectedDupToday(code);
     if(suspect){
@@ -2562,7 +2716,10 @@
       if(res.dup){
         showToast("outbound-toast","dup","Mã "+code+" đã được tích rồi (trùng mã vận đơn) — xem dòng vàng bên bảng.");
         outboundLastCode = code;
+        showDupLock(code);                      // ĐƠN TÍCH TRÙNG: còi + màn hình đỏ khoá quét
+        recordOutboundDup(code, platform, staff); // ghi sổ đơn trùng (mục 4. Danh sách)
       } else {
+        sfxOk();
         showToast("outbound-toast","ok","Đã tích đơn gửi đi "+code+".");
         // cập nhật cache ngay (không đợi reload) để lần quét tiếp theo vẫn so được với mã vừa lưu.
         outboundTodayCache.unshift({ code: code, platform: platform, staff: staff, co_staff: coStaff || null, scan_date: todayStr(), scanned_at: new Date().toISOString() });
@@ -2575,6 +2732,7 @@
       loadLateOrders(); // CẢNH BÁO ĐƠN TRỄ: vừa tích đơn đi -> bỏ ngay khỏi cảnh báo
       loadLiveOrders(); // ĐƠN TRÊN SÀN: trừ ngay đơn vừa tích
     }, function(err){
+      sfxErr();
       showToast("outbound-toast","err","Có lỗi khi lưu, thử lại.");
       console.error(err);
     });
@@ -4408,6 +4566,7 @@
     $("lists-returns-view").hidden = false;
     $("lists-outbound-view").hidden = true;
     $("lists-unpacked-view").hidden = true;
+    $("lists-dup-view").hidden = true;
     listsMatchFilter = "unmatched"; // lọc nội bộ, không còn ô chọn "Khớp sàn" trên giao diện
     setTab("lists");
   }
@@ -4426,8 +4585,100 @@
   function loadLists(){
     if(state.listsType === "outbound") loadListsOutbound();
     else if(state.listsType === "unpacked") loadListsUnpacked();
+    else if(state.listsType === "dup") loadListsDup();
     else loadListsReturns();
   }
+
+  /* ---- Danh sách "Đơn tích trùng" (thêm 18/12/2026, anh Minh chốt) — xem khối ĐƠN TÍCH TRÙNG ở mục 2 ---- */
+  var duplistRows = [];
+  function dupGapMs(e){ return e.first_scanned_at ? (new Date(e.at).getTime() - new Date(e.first_scanned_at).getTime()) : null; }
+  function dupFirstCell(e){
+    if(!e.first_scanned_at) return "—";
+    var day = e.first_scan_date || dateStr(new Date(e.first_scanned_at));
+    return escapeHtml(e.first_staff || "—")+' · '+fmtTime(e.first_scanned_at)+' '+fmtDayShort(day);
+  }
+  function loadListsDup(){
+    var body = $("duplist-body");
+    body.innerHTML = '<tr class="empty-row"><td colspan="6">Đang tải…</td></tr>';
+    $("duplist-summary").innerHTML = "";
+    var range = rangeFromSelect($("duplist-range").value, $("duplist-month").value);
+    sbGetAll(T_OUTDUP+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&order=at.desc,id.desc").then(function(rows){
+      duplistRows = rows || [];
+      renderListsDup();
+    }).catch(function(err){
+      console.error(err);
+      var noTable = /does not exist|relation|42P01|PGRST20[0-9]|schema cache/i.test(String(err && err.message));
+      body.innerHTML = '<tr class="empty-row"><td colspan="6">'+(noTable
+        ? 'Chưa tạo bảng sổ đơn trùng — quản lý chạy file <b>06-don-tich-trung.sql</b> trong Supabase một lần.'
+        : 'Không tải được dữ liệu.')+'</td></tr>';
+    });
+  }
+  function renderListsDup(){
+    var body = $("duplist-body");
+    var q = ($("duplist-search").value || "").trim().toLowerCase();
+    var rows = duplistRows.filter(function(e){ return !q || String(e.code).toLowerCase().indexOf(q) !== -1; });
+    // Tổng hợp theo khoảng đang chọn (không theo ô tìm)
+    var codes = {}, plat = { tiktok:0, shopee:0 }, quick = 0;
+    duplistRows.forEach(function(e){
+      codes[String(e.code).toUpperCase()] = 1;
+      if(plat[e.platform] !== undefined) plat[e.platform]++;
+      var g = dupGapMs(e); if(g !== null && g < 15000) quick++;
+    });
+    var chip = function(t){ return '<span class="count-chip">'+t+'</span>'; };
+    $("duplist-summary").innerHTML = duplistRows.length
+      ? chip("Lần quét trùng: <b>"+duplistRows.length+"</b>") + chip("Số mã bị trùng: <b>"+Object.keys(codes).length+"</b>") +
+        chip("TikTok: "+plat.tiktok) + chip("Shopee: "+plat.shopee) +
+        (quick ? chip("Cách lần đầu dưới 15 giây: "+quick) : "")
+      : "";
+    if(!rows.length){
+      body.innerHTML = '<tr class="empty-row"><td colspan="6">'+(duplistRows.length ? "Không có mã nào khớp ô tìm." : "Không có lần quét trùng nào trong khoảng này.")+'</td></tr>';
+      return;
+    }
+    var html = "", lastDay = "";
+    rows.forEach(function(e){
+      if(e.scan_date !== lastDay){
+        lastDay = e.scan_date;
+        var n = rows.filter(function(x){ return x.scan_date === lastDay; }).length;
+        html += '<tr class="day-head"><td colspan="6" style="background:var(--surface-3);font-weight:700;">'+dayLabel(lastDay)+' · '+n+' lần trùng</td></tr>';
+      }
+      var sw = e.platform ? '<span class="sw" style="width:8px;height:8px;border-radius:50%;background:var(--'+e.platform+');display:inline-block;margin-right:6px;"></span>' : "";
+      var g = dupGapMs(e);
+      html += '<tr><td class="tabular">'+fmtTime(e.at)+'</td><td class="mono">'+sw+escapeHtml(e.code)+'</td>' +
+        '<td>'+(e.platform ? PLATFORMS[e.platform] : "—")+'</td><td>'+escapeHtml(e.staff || "—")+'</td>' +
+        '<td>'+dupFirstCell(e)+'</td><td class="tabular">'+(g === null ? "—" : fmtGap(g))+'</td></tr>';
+    });
+    body.innerHTML = html;
+  }
+  function exportDupList(){
+    var btn = $("duplist-export");
+    var range = rangeFromSelect($("duplist-range").value, $("duplist-month").value);
+    btn.disabled = true; btn.textContent = "Đang xuất…";
+    loadXlsxLib().then(function(){
+      return sbGetAll(T_OUTDUP+"?scan_date=gte."+range.start+"&scan_date=lte."+range.end+"&order=at.asc,id.asc");
+    }).then(function(rows){
+      var header = ["Ngày quét trùng","Giờ quét trùng","Mã vận đơn","Sàn","Người quét trùng","Người tích lần đầu","Ngày tích lần đầu","Giờ tích lần đầu","Cách lần đầu"];
+      var data = rows.map(function(e){
+        var g = dupGapMs(e);
+        return [fmtDate(e.scan_date), fmtTime(e.at), e.code, PLATFORMS[e.platform] || e.platform || "", e.staff || "",
+          e.first_staff || "", e.first_scan_date ? fmtDate(e.first_scan_date) : "", e.first_scanned_at ? fmtTime(e.first_scanned_at) : "",
+          g === null ? "" : fmtGap(g)];
+      });
+      var ws = XLSX.utils.aoa_to_sheet([header].concat(data));
+      ws["!cols"] = header.map(function(){ return { wch: 18 }; });
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Don tich trung");
+      XLSX.writeFile(wb, "so-kho-don-tich-trung_" + range.start + "_den_" + range.end + ".xlsx");
+    }).catch(function(err){
+      console.error(err);
+      alert("Xuất file thất bại — " + (err && err.message ? err.message : "thử lại sau."));
+    }).then(function(){
+      btn.disabled = false; btn.textContent = "⬇ Xuất Excel";
+    });
+  }
+  $("duplist-refresh").addEventListener("click", loadListsDup);
+  $("duplist-search").addEventListener("input", renderListsDup);
+  $("duplist-export").addEventListener("click", exportDupList);
+  wireRangeMonthToggle("duplist-range", "duplist-month", loadListsDup);
 
   /* ---- Danh sách "Đã in nhưng chưa đóng được" (thêm 04/12/2026, anh Minh chốt) ----
      Lý do: có bạn lười tìm hàng, tích luôn "Hết hàng" dù kho còn -> đơn được coi là không phải lỗi kho.
