@@ -364,6 +364,7 @@
   .pill-tiktok{ background:var(--tiktok-soft); color:var(--tiktok); }
   .pill-shopee{ background:var(--shopee-soft); color:var(--shopee); }
   .pill-boom{ background:var(--warn-soft); color:var(--warn-ink); }
+  .pill-canxem{ background:var(--danger-soft, #fde2e0); color:var(--danger-ink, #a12018); }
   .pill-doi_tra{ background:var(--accent-soft); color:var(--accent-soft-ink); }
 
   .scan-layout{ display:grid; grid-template-columns:360px 1fr; gap:14px; align-items:start; min-width:0; }
@@ -918,7 +919,7 @@
       <!-- bộ lọc + bảng ĐƠN HOÀN -->
       <div id="lists-returns-view">
         <div class="filter-row" style="margin-top:12px;">
-          <input type="text" id="retlist-search" placeholder="Tìm mã đơn…" autocomplete="off" />
+          <input type="text" id="retlist-search" placeholder="Tìm mã đơn hoặc trạng thái (gõ ⚠ để lọc kiện cần xem)…" autocomplete="off" />
           <select id="review-type-filter">
             <option value="all" selected>Tất cả loại</option>
             <option value="doi_tra">Hoàn trả (cần kiểm)</option>
@@ -940,7 +941,7 @@
         <div class="twrap">
           <table>
             <thead><tr>
-              <th>Mã vận đơn</th><th>Sàn</th><th>Khiếu nại</th><th>Kết quả khiếu nại</th><th></th>
+              <th>Mã vận đơn</th><th>Sàn · trạng thái đơn</th><th>Khiếu nại</th><th>Kết quả khiếu nại</th><th></th>
             </tr></thead>
             <tbody id="review-body"><tr class="empty-row"><td colspan="5">Đang tải…</td></tr></tbody>
           </table>
@@ -1174,7 +1175,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 v (Vật tư trừ theo đơn Sapo đếm thật, 2 ngày/lần)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 24/12/2026 w (đơn hoàn: hiện trạng thái thật của từng kiện, tra lúc 20h)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223t"></script>
@@ -2041,7 +2042,10 @@
     return huy.filter(function(o){ return o.mvd && ticked[o.mq] && !hoan[o.mq]; });
   }
   function returnPill(e){ /* pill cột LOẠI của đơn hoàn */
-    var h = e.order_status === LIVE_TT_HUY;
+    var h = e.order_status === LIVE_TT_HUY, s = e.order_status;
+    /* 23/12/2026: 20h mỗi tối tools/sync_return_status.py tra trạng thái thật từng kiện rồi ghi vào order_status.
+       Nhãn bắt đầu bằng "⚠" = bất thường (đơn đang chờ đi, đã giao xong, không tìm thấy...), tô đỏ để soát. */
+    if(s && !h) return '<span class="pill pill-'+(s.charAt(0) === "\u26a0" ? "canxem" : "doi_tra")+'" title="Trạng thái tra từ sàn lúc 20:00">'+escapeHtml(s)+'</span>';
     return '<span class="pill pill-'+(h ? "boom" : (e.return_type||"doi_tra"))+'">'+(h ? LIVE_TT_HUY : (RTYPE_LABELS[e.return_type]||"—"))+'</span>';
   }
   function liveSplit(don, ticked){ /* hàm thuần, thử riêng được */
@@ -5592,7 +5596,7 @@
   // Lọc theo ô tìm mã ngay trên dữ liệu đã tải (không gọi lại API) rồi vẽ bảng — dùng cho lần tải đầu và mỗi khi gõ ô tìm mã.
   function renderListsReturnsFiltered(){
     var q = ($("retlist-search").value || "").trim().toLowerCase();
-    var rows = q ? listsReturnsCache.filter(function(e){ return (e.code||"").toLowerCase().indexOf(q) >= 0; }) : listsReturnsCache;
+    var rows = q ? listsReturnsCache.filter(function(e){ return (e.code||"").toLowerCase().indexOf(q) >= 0 || (e.order_status||"").toLowerCase().indexOf(q) >= 0; }) : listsReturnsCache;
     renderListsReturns(rows);
   }
   function renderListsReturns(rows){
@@ -5622,7 +5626,7 @@
         var isEditing = listsReturnsEditingCode === e.code;
         var rowHtml = '<tr class="'+(e.has_problem?"problem-row":"")+'" data-code="'+escapeHtml(e.code)+'">' +
           '<td class="mono">'+escapeHtml(e.code)+whoChip(e.staff)+'</td>' +
-          '<td><span class="pill pill-'+e.platform+'">'+PLATFORMS[e.platform]+'</span></td>' +
+          '<td><span class="pill pill-'+e.platform+'">'+PLATFORMS[e.platform]+'</span>'+(e.order_status ? " "+returnPill(e) : "")+'</td>' +
           '<td class="review-cell">'+complaintCell+'</td>' +
           '<td class="review-cell">'+resultCell+'</td>' +
           '<td><button class="review-save review-edit-btn" data-code="'+escapeHtml(e.code)+'">'+(isEditing?"Huỷ":"Sửa")+'</button></td>' +
