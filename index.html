@@ -599,6 +599,10 @@
 
   <p id="conn-msg"></p>
 
+  <!-- TRA CỨU 1 MÃ (chủ shop chốt 23/12/2026): gõ/quét 1 mã vận đơn hoặc mã đơn hàng -> dòng thời gian sàn -> kho -> hãng -> hoàn.
+       Thay cho việc phải mở 5 tab và gõ 5 ô "Tìm mã đơn…". Chỉ đọc. Toàn bộ code ở tra-cuu.js. -->
+  <div class="tc" id="tc-board" hidden></div>
+
   <!-- ĐƠN TRÊN SÀN (anh Minh chốt 19/12/2026): số đơn 2 sàn chưa giao, đã trừ đơn kho tích đi. Hiện ở mọi tab. -->
   <div class="live-board" id="live-board" hidden>
     <div class="live-cells" id="live-cells"></div>
@@ -1170,11 +1174,12 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 u (giảm tải: nghỉ 2h–8h sáng, Hàng về kho 2 tiếng/lần, Vật tư 1 ngày/lần)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 v (thêm ô Tra cứu 1 mã đầu trang)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223t"></script>
 <script src="./don-ton.js?v=20261223s"></script>
+<script src="./tra-cuu.js?v=20261223a"></script>
 <script>
 (function(){
   "use strict";
@@ -6057,6 +6062,9 @@
   if(window.DonTon) DonTon.init({ state:state, sbGet:sbGet, sbUrl:sbUrl, sbHeaders:sbHeaders, escapeHtml:escapeHtml, showToast:showToast, normalizeScanCode:normalizeScanCode,
     dateStr:dateStr, todayStr:todayStr, fmtDayShort:fmtDayShort, fmtTime:fmtTime, sfxOk:sfxOk, sfxErr:sfxErr, sfxDup:sfxDupOnce, promptPickStaff:promptPickStaff, openScanner:openScanner,
     T_OUTBOUND:T_OUTBOUND, T_RETURNS:T_RETURNS, T_UNPACKED:T_UNPACKED });
+  /* TRA CỨU 1 MÃ (23/12/2026): file riêng tra-cuu.js, chỉ đọc; thiếu file thì trang vẫn chạy bình thường */
+  if(window.TraCuu) TraCuu.init({ sbGet:sbGet, escapeHtml:escapeHtml, showToast:showToast, normalizeScanCode:normalizeScanCode, dateStr:dateStr, fmtDayShort:fmtDayShort, fmtTime:fmtTime,
+    openScanner:openScanner, T_OUTBOUND:T_OUTBOUND, T_RETURNS:T_RETURNS, T_UNPACKED:T_UNPACKED });
   /* 8. NHẬP HÀNG: file riêng nhap-hang.js; thiếu file thì các tab khác vẫn chạy bình thường */
   if(window.NhapHang) NhapHang.init({ state:state, sbUrl:sbUrl, sbHeaders:sbHeaders, escapeHtml:escapeHtml, showToast:showToast,
     dateStr:dateStr, todayStr:todayStr, fmtDate:fmtDate, fmtDayShort:fmtDayShort, fmtTime:fmtTime });
