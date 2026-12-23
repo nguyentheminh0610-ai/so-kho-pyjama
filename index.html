@@ -1142,7 +1142,7 @@
         <tbody id="sup-rows"></tbody>
       </table></div>
       <div class="toast" id="sup-toast"></div>
-      <p class="hint">Tồn tự trừ theo đơn tích đi thật ở tab 2 × tỷ lệ đơn 1/2/3/4 SP (đổi ở ô "Tỷ lệ đơn theo số SP" bên dưới); giấy in trừ 1 tờ mỗi đơn. Đếm lại thấy lệch thì điền "Tồn hiện tại" bên dưới.</p>
+      <p class="hint">Tồn tự trừ theo đơn Sapo đã xuất kho, đếm thật đơn nào 1, 2, 3, từ 4 SP (máy PC đếm 2 ngày/lần); giấy in trừ 1 tờ mỗi đơn. Đếm lại thấy lệch thì điền "Tồn hiện tại" bên dưới.</p>
     </div>
     <div class="card" style="margin-top:12px;">
       <h2>Điền số lượng</h2>
@@ -1174,7 +1174,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 v (thêm ô Tra cứu 1 mã đầu trang)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 v (Vật tư trừ theo đơn Sapo đếm thật, 2 ngày/lần)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223t"></script>
@@ -5860,11 +5860,40 @@
     var n7 = out ? supOrders(out, now - 7 * 86400000, now) : 0;
     return n7 > 0 ? n7 / 7 : null;
   }
+  /* ĐẾM THẬT TỪ SAPO (chủ shop chốt 23/12/2026, thay cách "lượt tích đi × tỷ lệ tự nhập"):
+     máy PC 2 ngày/lần đếm đơn Sapo đã xuất kho theo số SP mỗi đơn, ghi vào bảng vật tư các dòng viec='sapo',
+     loai d1..d4 (d4 = từ 4 SP), at = 00:00 ngày đó, so_luong = số đơn (tools/sync_vat_tu_don.py).
+     Chỉ có số cho những ngày đã qua hết; từ đó tới giờ ước theo trung bình 7 ngày đếm gần nhất.
+     Chưa có dòng 'sapo' nào (job chưa chạy) thì lùi về cách cũ. */
+  var SUP_NGAY = 86400000;
+  function supSapo(rows){
+    var m = {}, co = false;
+    rows.forEach(function(r){
+      if(r.viec !== "sapo") return;
+      var at = new Date(r.at).getTime(), p = { d1:"1", d2:"2", d3:"3", d4:"4+" }[r.loai]; if(!p) return;
+      (m[at] = m[at] || { at:at, c:{} }).c[p] = Number(r.so_luong) || 0; co = true;
+    });
+    if(!co) return null;
+    var days = Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return a.at - b.at; });
+    return { days:days, den:days[days.length - 1].at + SUP_NGAY };
+  }
+  function supDem(t, d){ return (t.k === "giay_in" ? ["1","2","3","4+"] : t.packs).reduce(function(a, p){ return a + (d.c[p] || 0); }, 0); }
+  function supTb(t, out){                  // đơn dùng loại t mỗi ngày, trung bình 7 ngày đếm gần nhất
+    var d7 = out.days.slice(-7);
+    return d7.reduce(function(a, d){ return a + supDem(t, d); }, 0) / d7.length;
+  }
   function supCalc(t, rows, out, now, line){
-    var rate = supRateOrders(out, now);
-    var unitDay = rate !== null ? rate * supShare(t, line[line.length - 1].ty) / t.to : null; // kg (xấp) mỗi ngày
-    function used(a, b){                    // kg (xấp) đã dùng trong (a, b], mỗi đơn theo tỷ lệ lúc tích
+    var sapo = out && out.days;
+    var rate = sapo ? supTb(t, out) : supRateOrders(out, now);
+    var unitDay = sapo ? rate / t.to : (rate !== null ? rate * supShare(t, line[line.length - 1].ty) / t.to : null); // kg (xấp) mỗi ngày
+    function used(a, b){                    // kg (xấp) đã dùng trong (a, b]
       if(!out) return 0;
+      if(sapo){
+        var u = 0;
+        out.days.forEach(function(d){ var o = Math.min(b, d.at + SUP_NGAY) - Math.max(a, d.at); if(o > 0) u += supDem(t, d) * o / SUP_NGAY; });
+        if(b > out.den) u += rate * (b - Math.max(a, out.den)) / SUP_NGAY;
+        return u / t.to;
+      }
       var s = 0;
       for(var i = 0; i < out.times.length; i++){ var x = out.times[i]; if(x > a && x <= b) s += supShare(t, supTyAt(line, x)); }
       return s / t.to;
@@ -5920,8 +5949,17 @@
     var tyTxt = SUP_TL.map(function(x){ return x.p.replace("4+", "4 SP trở lên").replace(/^(\d)$/, "$1 SP") + " " + supNum(cur.ty[x.p] * 100) + "%"; }).join(" · ");
     SUP_TL.forEach(function(x){ var el = $("sup-ty-" + x.k); if(el && document.activeElement !== el && !el.dataset.dirty) el.value = supNum(cur.ty[x.p] * 100).replace(",", "."); });
     supTySum();
-    var rate = supRateOrders(out, now);
-    $("sup-sub").textContent = (rate !== null
+    var sapo = out && out.days;
+    $("sup-ty-inputs").parentNode.hidden = !!sapo; /* đã đếm thật thì không cần ô tỷ lệ tự nhập */
+    var rate = sapo ? null : supRateOrders(out, now);
+    if(sapo){
+      var d7 = out.days.slice(-7), tong = { "1":0, "2":0, "3":0, "4+":0 }, all = 0, dc = new Date(out.den - 1);
+      d7.forEach(function(d){ for(var k in tong){ tong[k] += d.c[k] || 0; all += d.c[k] || 0; } });
+      $("sup-sub").textContent = "Trừ theo đơn Sapo đã xuất kho, đếm thật theo số SP mỗi đơn, tới hết ngày " + dc.getDate() + "/" + (dc.getMonth() + 1) +
+        " (máy PC đếm 2 ngày/lần); từ đó tới giờ ước theo trung bình 7 ngày: " + supNum(all / d7.length) + " đơn/ngày" +
+        (all ? " · 1 SP " + supNum(tong["1"] * 100 / all) + "% · 2 SP " + supNum(tong["2"] * 100 / all) + "% · 3 SP " + supNum(tong["3"] * 100 / all) + "% · 4 SP trở lên " + supNum(tong["4+"] * 100 / all) + "%" : "") +
+        " · báo khi còn " + SUP_WARN + " ngày trở xuống";
+    } else $("sup-sub").textContent = (rate !== null
       ? "Trừ theo đơn tích đi thật: 7 ngày qua trung bình " + supNum(rate) + " đơn/ngày"
       : (out ? "7 ngày qua chưa có lượt tích đi nào nên chưa tính được còn dùng bao lâu"
              : "Không tải được số đơn tích đi, thử tải lại trang"))
@@ -5942,6 +5980,7 @@
     }).join("") + "</div>" : "";
     var badge = $("supplies-badge");
     badge.hidden = !gap.length; badge.textContent = gap.length;
+    rows = rows.filter(function(r){ return r.viec !== "sapo"; });
     $("sup-log").innerHTML = rows.length ? '<div class="twrap"><table><tbody>' + rows.slice(-20).reverse().map(function(r){
       var t = SUP_TYPES.filter(function(x){ return x.k === r.loai; })[0];
       if(!t){ var tl = SUP_TL.filter(function(x){ return x.k === r.loai; })[0]; t = { ten: tl ? tl.ten : r.loai, dv:"%" }; }
@@ -5961,7 +6000,7 @@
       }).catch(function(){ return null; });
   }
   /* Giảm tải 23/12/2026 (chủ shop: vật tư không cần thiết lắm, 1-2 ngày cập nhật 1 lần cũng được):
-     mỗi lần tính là tải ~3.000 dòng giờ tích đi -> mỗi máy nhớ lại kết quả 24 tiếng (localStorage kho_vattu_nho),
+     mỗi lần tính là tải ~3.000 dòng giờ tích đi -> mỗi máy nhớ lại kết quả 24 tiếng (localStorage kho_vattu_nho2),
      mở trang / Tổng quan / bấm tab 7 đều dùng bản nhớ. Chỉ tải mới khi: bản nhớ quá 24 tiếng, có người nhập tồn /
      xoá dòng (máy nào cũng vậy, qua nhip "vattu"), hoặc bấm "Tính lại ngay" ở tab 7. */
   var SUP_NHO_MS = 86400000, supNho = null;
@@ -5974,12 +6013,13 @@
     $("sup-tinh-lai").onclick = function(ev){ ev.preventDefault(); $("sup-sub").textContent = "Đang tải…"; loadSupplies(); };
   }
   function loadSupplies(nhe){
-    if(nhe && !supNho){ try { supNho = JSON.parse(localStorage.getItem("kho_vattu_nho") || "null"); } catch(e){ supNho = null; } }
+    if(nhe && !supNho){ try { supNho = JSON.parse(localStorage.getItem("kho_vattu_nho2") || "null"); } catch(e){ supNho = null; } }
     if(nhe && supNho && supNho.rows && Date.now() - supNho.luc < SUP_NHO_MS){ supRender(supNho.rows, supNho.out); supGhiLuc(); return Promise.resolve(); }
     return sbGetAll(T_SUPPLIES + "?order=at.asc,id.asc").then(function(rows){
-      return supLoadOut(rows).then(function(out){
+      var sp = supSapo(rows);
+      return (sp ? Promise.resolve(sp) : supLoadOut(rows)).then(function(out){
         supNho = { rows:rows, out:out, luc:Date.now() };
-        try { localStorage.setItem("kho_vattu_nho", JSON.stringify(supNho)); } catch(e){}
+        try { localStorage.setItem("kho_vattu_nho2", JSON.stringify(supNho)); } catch(e){}
         supRender(rows, out); supGhiLuc();
       });
     }).catch(function(err){
