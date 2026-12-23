@@ -1170,10 +1170,10 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 s (giảm tải Supabase: chỉ tải khi có số mới, tab bị che thì ngừng)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 t (giảm tải: nghỉ 2h–8h sáng, Hàng về kho 2 tiếng/lần tới 18h)</span></p>
 </div>
 
-<script src="./nhap-hang.js?v=20261223p"></script>
+<script src="./nhap-hang.js?v=20261223t"></script>
 <script src="./don-ton.js?v=20261223s"></script>
 <script>
 (function(){
@@ -1411,23 +1411,31 @@
     viec:function(){ loadNotices(); }, hangve:function(){ loadReturnAlerts(); },
     tre:function(){ loadLateOrders(); }, san:function(){ loadLiveOrders(); }
   };
+  /* Chủ shop chốt 23/12/2026 (lượt 2): Sổ Kho chỉ dùng 8h sáng - 2h đêm -> 2h-8h sáng không tự hỏi gì.
+     Hàng về kho chỉ để kho xem hôm nay kiện nào về, kho làm tới 18h -> tự cập nhật 2 tiếng/lần, chỉ trong 8h-18h
+     (máy này tự quét hoàn / bấm "Đã xử lý" thì vẫn cập nhật ngay; mở trang lúc nào cũng tải 1 lần). */
+  var NHIP_HANGVE_MS = 7200000;
+  function nhipGio(){ return new Date().getHours(); }
+  function nhipNghiDem(){ var h = nhipGio(); return h >= 2 && h < 8; }
   function nhipXa(){
-    var now = Date.now();
+    var now = Date.now(), h = nhipGio();
     Object.keys(nhipState.cho).forEach(function(k){
-      if(now - (nhipState.lan[k] || 0) < NHIP_GIAN_MS) return;
+      if(k === "hangve" && (h < 8 || h >= 18)) return;
+      if(now - (nhipState.lan[k] || 0) < (k === "hangve" ? NHIP_HANGVE_MS : NHIP_GIAN_MS)) return;
       delete nhipState.cho[k]; nhipState.lan[k] = now;
       try { NHIP_VIEC[k](); } catch(e){ console.error(e); }
     });
   }
   function nhipTaiHet(){
-    nhipState.duLuc = Date.now(); nhipState.cho = {};
+    nhipState.duLuc = Date.now();
     if(state.tab === "returns") loadReturnsToday();
     if(state.tab === "outbound"){ loadOutboundToday(); loadUnpackedToday(); }
-    Object.keys(NHIP_VIEC).forEach(function(k){ nhipState.lan[k] = Date.now(); try { NHIP_VIEC[k](); } catch(e){ console.error(e); } });
+    Object.keys(NHIP_VIEC).forEach(function(k){ nhipState.cho[k] = 1; });
+    nhipXa();
     if(state.tab === "ton" && window.DonTon && DonTon.nhip) DonTon.nhip();
   }
   function nhip(){
-    if(!state.connected || document.hidden || nhipState.dang) return;
+    if(!state.connected || document.hidden || nhipState.dang || nhipNghiDem()) return;
     nhipState.dang = true;
     khoRpc("kho_nhip").then(function(t){
       nhipState.dang = false;
@@ -2582,7 +2590,11 @@
       loadNotices();
       loadReturnAlerts();
       loadLateOrders(); // CẢNH BÁO ĐƠN TRỄ
-      loadSupplies(); // số đỏ trên tab 7 khi có giấy sắp hết
+      /* số đỏ trên tab 7 khi có giấy sắp hết: tab ít dùng (chủ shop 23/12/2026) -> mỗi máy tính lại tối đa 6 tiếng/lần, còn lại dùng số đã nhớ */
+      var vt = null; try { vt = JSON.parse(localStorage.getItem("kho_vattu_so") || "null"); } catch(e){}
+      if(vt && Date.now() - vt.luc < 21600000){ $("supplies-badge").hidden = !vt.n; $("supplies-badge").textContent = vt.n; }
+      else loadSupplies();
+      ["viec","hangve","tre","san"].forEach(function(k){ nhipState.lan[k] = Date.now(); });
       loadLiveOrders(); // ĐƠN TRÊN SÀN
       nhipBatDau(); /* 23/12/2026: thay 4 đồng hồ riêng (20 / 60 / 30 / 30 giây) bằng 1 nhịp chung, xem NHỊP CHUNG */
     }).catch(function(err){
@@ -5927,6 +5939,7 @@
     }).join("") + "</div>" : "";
     var badge = $("supplies-badge");
     badge.hidden = !gap.length; badge.textContent = gap.length;
+    try { localStorage.setItem("kho_vattu_so", JSON.stringify({ n: gap.length, luc: Date.now() })); } catch(e){}
     $("sup-log").innerHTML = rows.length ? '<div class="twrap"><table><tbody>' + rows.slice(-20).reverse().map(function(r){
       var t = SUP_TYPES.filter(function(x){ return x.k === r.loai; })[0];
       if(!t){ var tl = SUP_TL.filter(function(x){ return x.k === r.loai; })[0]; t = { ten: tl ? tl.ten : r.loai, dv:"%" }; }

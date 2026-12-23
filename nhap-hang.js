@@ -410,7 +410,8 @@ window.NhapHang = (function(){
       tai().then(function(){ if(loaded && location.hash === "#nhap") el("nhap-tab").click(); });
       /* Supabase bản miễn phí chỉ cho tải 5 GB/tháng (đã vượt 23/12/2026): đang mở tab 8 thì 30 giây đọc lại 1 lần, không mở thì 10 phút */
       var nhip = 0;
-      setInterval(function(){ nhip++; if(!document.hidden && (!el("panel-nhap").hidden || nhip % 20 === 0)) tai(); }, 30000);
+      /* chủ shop 23/12/2026: 2h-8h sáng không ai dùng Sổ Kho -> không tự đọc lại */
+      setInterval(function(){ nhip++; var h = new Date().getHours(); if(h >= 2 && h < 8) return; if(!document.hidden && (!el("panel-nhap").hidden || nhip % 20 === 0)) tai(); }, 30000);
     },
     open:function(){ el("nhap-tab").scrollIntoView({ block:"nearest", inline:"center" }); if(K && view === "ds"){ ve(); tai(); } }
   };
