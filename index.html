@@ -1170,7 +1170,7 @@
 
   <!-- Mốc bản để biết trình duyệt có đang giữ bản cũ không: thấy ngày cũ hơn ngày
        vừa sửa thì tải lại cứng (Ctrl/Cmd + Shift + R). Nhớ đổi khi deploy. -->
-  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 t (giảm tải: nghỉ 2h–8h sáng, Hàng về kho 2 tiếng/lần tới 18h)</span></p>
+  <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 23/12/2026 u (giảm tải: nghỉ 2h–8h sáng, Hàng về kho 2 tiếng/lần, Vật tư 1 ngày/lần)</span></p>
 </div>
 
 <script src="./nhap-hang.js?v=20261223t"></script>
@@ -2508,7 +2508,7 @@
     if(tab === "lists") loadLists();
     if(tab === "errorlog") loadErrorLog();
     if(tab === "payroll") loadPayroll();
-    if(tab === "supplies") loadSupplies();
+    if(tab === "supplies") loadSupplies(true);
     if(tab === "nhap" && window.NhapHang) NhapHang.open();
   }
   function startPoll(fn){ stopPoll(); } /* 23/12/2026: bỏ đồng hồ 6 giây, nhip() lo việc tải lại khi có đơn mới */
@@ -2590,10 +2590,8 @@
       loadNotices();
       loadReturnAlerts();
       loadLateOrders(); // CẢNH BÁO ĐƠN TRỄ
-      /* số đỏ trên tab 7 khi có giấy sắp hết: tab ít dùng (chủ shop 23/12/2026) -> mỗi máy tính lại tối đa 6 tiếng/lần, còn lại dùng số đã nhớ */
-      var vt = null; try { vt = JSON.parse(localStorage.getItem("kho_vattu_so") || "null"); } catch(e){}
-      if(vt && Date.now() - vt.luc < 21600000){ $("supplies-badge").hidden = !vt.n; $("supplies-badge").textContent = vt.n; }
-      else loadSupplies();
+      /* số đỏ trên tab 7 khi có giấy sắp hết: tab ít dùng (chủ shop 23/12/2026) -> mỗi máy tính lại 1 ngày/lần */
+      loadSupplies(true); /* dùng bản nhớ trong 24 tiếng, xem loadSupplies */
       ["viec","hangve","tre","san"].forEach(function(k){ nhipState.lan[k] = Date.now(); });
       loadLiveOrders(); // ĐƠN TRÊN SÀN
       nhipBatDau(); /* 23/12/2026: thay 4 đồng hồ riêng (20 / 60 / 30 / 30 giây) bằng 1 nhịp chung, xem NHỊP CHUNG */
@@ -3449,7 +3447,7 @@
         '</div>' +
         '<div class="kpi" id="dash-sup"></div>';
       renderDashSup();
-      loadSupplies(true); // đơn vừa tích thêm thì số ngày giấy còn lại cũng đổi (dùng lại bản tải trong 30 phút)
+      loadSupplies(true); // đơn vừa tích thêm thì số ngày giấy còn lại cũng đổi (dùng bản nhớ trong 24 tiếng)
 
       renderStaffErrorCards(errLogMonthRows, outboundRows);
       renderDashOutstanding(outstandingRows);
@@ -5939,7 +5937,6 @@
     }).join("") + "</div>" : "";
     var badge = $("supplies-badge");
     badge.hidden = !gap.length; badge.textContent = gap.length;
-    try { localStorage.setItem("kho_vattu_so", JSON.stringify({ n: gap.length, luc: Date.now() })); } catch(e){}
     $("sup-log").innerHTML = rows.length ? '<div class="twrap"><table><tbody>' + rows.slice(-20).reverse().map(function(r){
       var t = SUP_TYPES.filter(function(x){ return x.k === r.loai; })[0];
       if(!t){ var tl = SUP_TL.filter(function(x){ return x.k === r.loai; })[0]; t = { ten: tl ? tl.ten : r.loai, dv:"%" }; }
@@ -5958,11 +5955,28 @@
         return { from:from, times: list.map(function(x){ return new Date(x.scanned_at).getTime(); }).sort(function(a, b){ return a - b; }) };
       }).catch(function(){ return null; });
   }
-  var supNho = null; /* giảm tải 23/12/2026: mỗi lần tải là ~3.000 dòng giờ tích đi; Tổng quan dùng lại bản tải trong 30 phút */
+  /* Giảm tải 23/12/2026 (chủ shop: vật tư không cần thiết lắm, 1-2 ngày cập nhật 1 lần cũng được):
+     mỗi lần tính là tải ~3.000 dòng giờ tích đi -> mỗi máy nhớ lại kết quả 24 tiếng (localStorage kho_vattu_nho),
+     mở trang / Tổng quan / bấm tab 7 đều dùng bản nhớ. Chỉ tải mới khi: bản nhớ quá 24 tiếng, có người nhập tồn /
+     xoá dòng (máy nào cũng vậy, qua nhip "vattu"), hoặc bấm "Tính lại ngay" ở tab 7. */
+  var SUP_NHO_MS = 86400000, supNho = null;
+  function supGhiLuc(){
+    var d = new Date(supNho.luc), p2 = function(n){ return (n < 10 ? "0" : "") + n; };
+    var e = document.createElement("span");
+    e.innerHTML = ' · Số tính lúc ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) +
+      ', tự tính lại mỗi ngày 1 lần · <a href="#" id="sup-tinh-lai">Tính lại ngay</a>';
+    $("sup-sub").appendChild(e);
+    $("sup-tinh-lai").onclick = function(ev){ ev.preventDefault(); $("sup-sub").textContent = "Đang tải…"; loadSupplies(); };
+  }
   function loadSupplies(nhe){
-    if(nhe && supNho && Date.now() - supNho.luc < 1800000){ supRender(supNho.rows, supNho.out); return Promise.resolve(); }
+    if(nhe && !supNho){ try { supNho = JSON.parse(localStorage.getItem("kho_vattu_nho") || "null"); } catch(e){ supNho = null; } }
+    if(nhe && supNho && supNho.rows && Date.now() - supNho.luc < SUP_NHO_MS){ supRender(supNho.rows, supNho.out); supGhiLuc(); return Promise.resolve(); }
     return sbGetAll(T_SUPPLIES + "?order=at.asc,id.asc").then(function(rows){
-      return supLoadOut(rows).then(function(out){ supNho = { rows:rows, out:out, luc:Date.now() }; supRender(rows, out); });
+      return supLoadOut(rows).then(function(out){
+        supNho = { rows:rows, out:out, luc:Date.now() };
+        try { localStorage.setItem("kho_vattu_nho", JSON.stringify(supNho)); } catch(e){}
+        supRender(rows, out); supGhiLuc();
+      });
     }).catch(function(err){
       console.error(err);
       supDash = { err:true }; renderDashSup();
@@ -6032,7 +6046,7 @@
   $("panel-supplies").addEventListener("click", function(e){
     var x = e.target.closest("[data-sup-xoa]");
     if(x && confirm("Xoá lần nhập này?")){
-      deleteById(T_SUPPLIES, x.getAttribute("data-sup-xoa")).then(loadSupplies)
+      deleteById(T_SUPPLIES, x.getAttribute("data-sup-xoa")).then(function(){ loadSupplies(); })
         .catch(function(){ showToast("sup-toast","err","Xoá thất bại, thử lại."); });
     }
   });
