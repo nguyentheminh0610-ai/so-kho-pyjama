@@ -2,6 +2,8 @@
    Kiến thức gốc: .claude/shared/quy-trinh-don-ton-kho.md (cây 10 tình huống, 5 nhóm việc). Sửa một bên thì sửa cả bên kia.
    Bạn kho bấm "Bắt đầu lượt" → quét hết phiếu/kiện còn ở kho → mỗi mã hiện: trạng thái trên SÀN (gốc) → Sổ Kho → VIỆC CẦN LÀM.
    Bấm "Chốt lượt" → đơn sàn còn mà không quét thấy: chưa tích đi = THIẾU phiếu, đã tích đi = TÌM kiện.
+   Danh sách mã tồn CHỈ gồm đơn sàn đang chờ lấy hàng (chủ shop chốt 23/12/2026, thay cho bản 22/12 có cộng thêm kiện huỷ đã tích đi chưa về:
+   hôm đó 14/21 mã là kiện huỷ cũ làm loãng số). Kiện huỷ do thẻ "Hàng về kho" + tab Tích đơn hoàn lo; quét trúng kiện huỷ trong lượt vẫn xếp Thừa.
    Tab này CHỈ HƯỚNG DẪN, không tự tích đi / tích hoàn. Đơn lấy mốc lúc bắt đầu lượt; đơn xử lý sau đó không tính là thiếu.
    Nhóm của 1 mã được GIỮ theo lúc quét (đóng xong tích đi thì vẫn là "Đóng, đã xong", không nhảy sang "Trùng").
    Lưu: bảng warehouse_ton_luot (09-don-ton.sql) + localStorage. Chưa chạy SQL thì vẫn quét được, chỉ lưu trên máy đó. */
@@ -58,7 +60,6 @@ window.DonTon = (function(){
   /* đơn có trong danh sách lúc bắt đầu mà không quét thấy */
   function vang(o){
     var s = SAN[o.san] + ": ";
-    if(o.loai === "huy") return { g:"tim", hoan:true, san:s + TT.huy[o.san], so:"Đã tích đi" + nguoi(o.tich), viec:"NHẶT LẠI KIỆN: tìm khu chờ shipper, hỏi shipper. Về tới kho thì quét Tích đơn hoàn." };
     if(o.tich) return { g:"tim", san:s + TT.cho[o.san], so:"Đã tích đi" + nguoi(o.tich), viec:"TÌM KHU CHỜ SHIPPER. Không có thì hỏi shipper đơn vướng gì (phiếu nhàu, thiếu QR). Shipper không cầm thì báo quản lý." };
     return { g:"thieu", san:s + TT.cho[o.san], so:"Chưa tích đi" + (o.hetHang ? ", đã ghi Hết hàng " + o.hetHang : ""),
       viec:(o.hetHang ? "KIỂM KỆ, có hàng thì in" : "IN") + " LẠI 1 PHIẾU, đóng, tích đi. Sau này thấy phiếu cũ thì xé." };
@@ -158,13 +159,11 @@ window.DonTon = (function(){
     if(S && !chiXem && !S.chot_luc && !confirm("Lượt đang làm chưa chốt. Bỏ dở để bắt đầu lượt mới?")) return;
     btn.disabled = true;
     docSan().then(function(d){
-      var con = Object.keys(d.don).filter(function(c){ return d.don[c].xu_ly; }), huy = Object.keys(d.huy), ma = con.concat(huy);
-      return Promise.all([tra(K.T_OUTBOUND, ma, "code,staff,scanned_at"), tra(K.T_RETURNS, ma, "code,staff,scanned_at"),
+      var con = Object.keys(d.don).filter(function(c){ return d.don[c].xu_ly; }); /* chỉ đơn sàn đang chờ lấy hàng; kiện huỷ không vào lượt (23/12/2026) */
+      return Promise.all([tra(K.T_OUTBOUND, con, "code,staff,scanned_at"), tra(K.T_RETURNS, con, "code,staff,scanned_at"),
         hetHang(con)]).then(function(r){
         var don = {};
         con.forEach(function(c){ var o = d.don[c]; don[c] = { loai:"con", san:o.san, ma:d.gop[c].join(" + "), n:d.gop[c].length, tich:r[0][c] || null, hetHang:r[2][c] || "" }; });
-        /* đơn huỷ chỉ tính kiện đã tích đi mà chưa về (đúng thẻ "Hàng về kho") */
-        huy.forEach(function(c){ if(!don[c] && r[0][c] && !r[1][c]) don[c] = { loai:"huy", san:d.huy[c].san, ma:d.huy[c].ma, tich:r[0][c] }; });
         d.tich = r[0]; d.hoan = r[1]; D = d; chiXem = false; last = null; canhBao = "";
         S = { id:"ton-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), staff:K.state.staffName, bat_dau:new Date().toISOString(), chot_luc:null, don:don, quet:{}, tay:{} };
         luu(); ve(); focus();
