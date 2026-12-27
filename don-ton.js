@@ -6,19 +6,23 @@
    hôm đó 14/21 mã là kiện huỷ cũ làm loãng số). Kiện huỷ do thẻ "Hàng về kho" + tab Tích đơn hoàn lo; quét trúng kiện huỷ trong lượt vẫn xếp Thừa.
    Tab này CHỈ HƯỚNG DẪN, không tự tích đi / tích hoàn. Đơn lấy mốc lúc bắt đầu lượt; đơn xử lý sau đó không tính là thiếu.
    Nhóm của 1 mã được GIỮ theo lúc quét (đóng xong tích đi thì vẫn là "Đóng, đã xong", không nhảy sang "Trùng").
+   28/12/2026 (chủ shop chốt): đang quét CHỈ nổi đơn phải xử lý (huỷ, trùng, thừa); đơn Đóng bình thường chỉ báo 1 dòng xanh + đếm số.
+   Chốt xong ra 1 danh sách việc: Đóng chỉ hiện số lượng; Huỷ / Trùng / Thiếu / Tìm / Thừa hiện từng mã vận đơn. Huỷ tách khỏi Thừa.
    Lưu: bảng warehouse_ton_luot (09-don-ton.sql) + localStorage. Chưa chạy SQL thì vẫn quét được, chỉ lưu trên máy đó. */
 window.DonTon = (function(){
   "use strict";
-  var K, root, S = null, D = null, chiXem = false, canhBao = "", luuLoi = false, last = null, dangQuet = {}, lich = null, timer = null, hen = null;
+  var K, root, S = null, D = null, chiXem = false, moXong = false, canhBao = "", luuLoi = false, last = null, dangQuet = {}, lich = null, timer = null, hen = null;
   var KEY = "kho_ton_luot", CU_PHUT = 20;
   var NHOM = [
     ["dong", "Đóng", "Đơn sàn đang chờ, kho có phiếu"],
+    ["huy", "Huỷ", "Sàn báo Đã hủy: bỏ ra, không giao"],
+    ["trung", "Trùng", "Đã tích đi mà vẫn còn ở kho, hoặc 2 phiếu 1 đơn"],
     ["thieu", "Thiếu", "Đơn sàn đang chờ, kho không thấy phiếu"],
     ["tim", "Tìm", "Đã tích đi nhưng không thấy kiện ở kho"],
-    ["trung", "Trùng", "Đã tích đi mà vẫn còn ở kho"],
     ["thua", "Thừa", "Sàn không cần đi nữa mà còn ở kho"]
   ];
   var TEN = {}; NHOM.forEach(function(n){ TEN[n[0]] = n[1]; });
+  var TO = { dong:"KIỂM TRƯỚC KHI ĐÓNG", huy:"ĐƠN HUỶ, KHÔNG GIAO", trung:"ĐƠN TRÙNG", thua:"ĐƠN THỪA" }; /* chữ to lúc quét trúng đơn phải xử lý */
   var SAN = { shopee:"Shopee", tiktok:"TikTok" };
   /* tên trạng thái đúng như trên sàn (chủ shop xác nhận 23/12/2026) */
   var TT = {
@@ -27,7 +31,7 @@ window.DonTon = (function(){
   };
 
   /* ---------- LUẬT (hàm thuần, thử riêng được) ----------
-     f = { don, huy, di:{san,tt}, tich:{staff,scanned_at}, hoan, ve, bu, hetHang, vuaDong } → { g, san, so, viec } ; g = "" là không thuộc khu này */
+     f = { don, huy, di:{san,tt}, tich:{staff,scanned_at}, hoan, ve, bu, hetHang, vuaDong } → { g, san, so, viec, ky } ; g = "" là không thuộc khu này; ky = đơn Đóng nhưng phải hiện chi tiết */
   function xep(f){
     var san = function(k, s){ return SAN[s] + ": " + TT[k][s]; };
     var so = f.tich ? "Đã tích đi" + nguoi(f.tich) : "Chưa tích đi";
@@ -35,16 +39,16 @@ window.DonTon = (function(){
       return { g:"", san:san("moi", f.don.san), so:so, viec:"Đơn mới, chưa chuẩn bị hàng trên sàn. Không phải đơn tồn: để in sau cùng." };
     if(f.don){
       if(!f.tich) return f.hetHang
-        ? { g:"dong", san:san("cho", f.don.san), so:so + ", đã ghi Hết hàng " + f.hetHang, viec:"KIỂM KỆ. Có hàng rồi: đóng, tích đi, giao shipper. Chưa có: giữ phiếu ở khay chờ hàng, quá 3 ngày báo quản lý." }
+        ? { g:"dong", ky:true, san:san("cho", f.don.san), so:so + ", đã ghi Hết hàng " + f.hetHang, viec:"KIỂM KỆ. Có hàng rồi: đóng, tích đi, giao shipper. Chưa có: giữ phiếu ở khay chờ hàng, quá 3 ngày báo quản lý." }
         : { g:"dong", san:san("cho", f.don.san), so:so, viec:"ĐÓNG NGAY, tích đi, giao shipper." };
       if(f.vuaDong) return { g:"dong", san:san("cho", f.don.san), so:so, viec:"Vừa đóng xong trong lượt này. Giao shipper, KHÔNG tích lại." };
       return { g:"trung", san:san("cho", f.don.san), so:so, viec:"TÌM KIỆN CỦA MÃ NÀY. Có kiện: giao shipper, KHÔNG tích lại, phiếu thừa thì xé. Chỉ có phiếu, không có kiện: không tự đóng lại, báo quản lý." };
     }
     if(f.huy){
-      if(f.hoan) return { g:"thua", san:san("huy", f.huy.san), so:"Đã quét Tích đơn hoàn", viec:"BÓC, KIỂM, CẤT KỆ. Không giao shipper." };
+      if(f.hoan) return { g:"huy", san:san("huy", f.huy.san), so:"Đã quét Tích đơn hoàn", viec:"BÓC, KIỂM, CẤT KỆ. Không giao shipper." };
       return f.tich
-        ? { g:"thua", hoan:true, san:san("huy", f.huy.san), so:so, viec:"KHÔNG GIAO. Bóc, kiểm, cất kệ, rồi quét vào Tích đơn hoàn." }
-        : { g:"thua", san:san("huy", f.huy.san), so:so, viec:"BỎ PHIẾU. Đã lỡ đóng thì bóc, cất kệ. Không giao shipper." };
+        ? { g:"huy", hoan:true, san:san("huy", f.huy.san), so:so, viec:"KHÔNG GIAO. Bóc, kiểm, cất kệ, rồi quét vào Tích đơn hoàn." }
+        : { g:"huy", san:san("huy", f.huy.san), so:so, viec:"BỎ PHIẾU. Đã lỡ đóng thì bóc, cất kệ. Không giao shipper." };
     }
     if(f.ve || (f.di && f.di.tt === "returned"))
       return { g:"", san:"Hàng về (trả hàng / giao không thành công)", so:f.hoan ? "Đã quét Tích đơn hoàn" : "Chưa quét Tích đơn hoàn", viec:f.hoan ? "Kiện hoàn, đã nhận rồi. Không phải đơn tồn." : "Kiện hoàn: quét ở tab Tích đơn hoàn. Không phải đơn tồn." };
@@ -68,6 +72,7 @@ window.DonTon = (function(){
   function xong(v, d){
     var di = d.di[v.c], con = d.don[v.c];
     if(v.tay) return "Đã xử lý" + nguoi({ staff:v.tay.ai, scanned_at:v.tay.luc });
+    if(v.p2) return ""; /* phiếu thứ 2: chỉ bạn kho biết đã xé chưa */
     if(v.hoan) return d.hoan[v.c] ? "Đã quét Tích đơn hoàn" : "";
     if(v.g === "dong" || v.g === "thieu"){
       if(d.tich[v.c]) return "Đã tích đi" + nguoi(d.tich[v.c]);
@@ -135,13 +140,28 @@ window.DonTon = (function(){
   }
 
   /* ---------- việc trong lượt ---------- */
+  /* Quét xong khách mới huỷ: đơn Đóng / Trùng phải nổi lên thành Huỷ, không thì kho vẫn đóng vì đơn Đóng chỉ hiện số lượng */
+  function sau(c, q){
+    if(q.g === "thua" && /: Đã hủy/.test(q.san)) return Object.assign({}, q, { g:"huy" }); /* lượt lưu trước 28/12/2026 */
+    if(chiXem || !D || !D.huy[c] || S.tay[c] || (q.g !== "dong" && q.g !== "trung")) return q;
+    if(!D.don[c]) return Object.assign({}, q, { ky:false, hoan:false }, xep({ huy:D.huy[c], tich:D.tich[c], hoan:D.hoan[c] }), { don:D.huy[c].ma });
+    return q.g === "dong" && !q.gopHuy && !D.tich[c] ? Object.assign({}, q, gopHuy(q)) : q;
+  }
+  function gopHuy(q){ return { ky:true, gopHuy:true, san:q.san + ", có đơn gộp ĐÃ HỦY", viec:"KIỂM LẠI HÀNG: kiện gộp có đơn đã huỷ, bỏ phần huỷ ra. Rồi: " + q.viec }; }
   function viec(){
     if(!S) return [];
-    var ra = Object.keys(S.quet).map(function(c){ var q = S.quet[c]; return { c:c, g:q.g, san:q.san, so:q.so, viec:q.viec, hoan:q.hoan, lan:q.lan, luc:q.luc, tay:S.tay[c] }; });
+    var ra = [];
+    Object.keys(S.quet).forEach(function(c){
+      var q = sau(c, S.quet[c]);
+      ra.push({ c:c, k:c, g:q.g, san:q.san, so:q.so, viec:q.viec, hoan:q.hoan, ky:q.ky, don:q.don, luc:q.luc, tay:S.tay[c] });
+      /* đơn Đóng không hiện chi tiết nữa, nên phiếu thứ 2 phải thành 1 dòng Trùng riêng, không thì mất dấu */
+      if(q.g === "dong" && q.lan > 1) ra.push({ c:c, k:c + "#2", p2:true, g:"trung", san:q.san, so:"quét " + q.lan + " lần trong lượt", don:q.don, luc:q.cuoi || q.luc, tay:S.tay[c + "#2"],
+        viec:"XÉ 1 PHIẾU, giữ 1 để đóng, tránh gửi 2 lần. Chỉ quét nhầm 2 lần thì bấm Đã xử lý." });
+    });
     if(S.chot_luc) Object.keys(S.don).forEach(function(c){
       if(S.quet[c]) return;
       var v = vang(S.don[c]);
-      ra.push({ c:c, g:v.g, san:v.san, so:v.so, viec:v.viec, hoan:v.hoan, tay:S.tay[c], don:S.don[c].ma });
+      ra.push({ c:c, k:c, g:v.g, san:v.san, so:v.so, viec:v.viec, hoan:v.hoan, tay:S.tay[c], don:S.don[c].ma });
     });
     ra.forEach(function(v){ v.xong = D ? xong(v, D) : (v.tay ? "Đã xử lý" : ""); });
     return ra;
@@ -188,7 +208,11 @@ window.DonTon = (function(){
     if(cu && !cu.la){ /* quét lại trong lượt */
       if(Date.now() - new Date(cu.cuoi || cu.luc).getTime() < 3000) return Promise.resolve(); /* máy quét nháy 2 lần */
       cu.lan = (cu.lan || 1) + 1; cu.cuoi = new Date().toISOString();
-      last = { c:c, g:"trung", san:cu.san, so:"Mã này đã quét lúc " + gio(cu.luc) + " trong lượt", viec:"Trên tay là phiếu thứ 2 của đơn này: XÉ 1 PHIẾU, giữ 1. Chỉ quét nhầm lần nữa thì bỏ qua, làm theo việc cũ: " + cu.viec };
+      delete S.tay[c + "#2"];
+      var nay = sau(c, cu), daQuet = "Mã này đã quét lúc " + gio(cu.luc) + " trong lượt";
+      last = nay.g === "dong"
+        ? { c:c, g:"trung", san:nay.san, so:daQuet, viec:"Trên tay là phiếu thứ 2 của đơn này: XÉ 1 PHIẾU, giữ 1. Chỉ quét nhầm lần nữa thì bỏ qua, làm theo việc cũ: " + nay.viec }
+        : { c:c, g:nay.g, san:nay.san, so:daQuet, viec:nay.viec }; /* đơn huỷ / trùng / thừa quét lại: vẫn đúng việc cũ, không bảo "giữ 1 phiếu" */
       K.sfxErr(); luu(); ve(); return Promise.resolve();
     }
     dangQuet[c] = true;
@@ -214,11 +238,11 @@ window.DonTon = (function(){
       if(S !== luot) return;
       var gop = D.gop[c] || [];
       if(gop.length > 1) x.san += " (" + gop.length + " đơn gộp 1 kiện)";
-      if(gop.length && D.huy[c]){ x.san += ", có đơn gộp ĐÃ HỦY"; x.viec = "KIỂM LẠI HÀNG: kiện gộp có đơn đã huỷ, bỏ phần huỷ ra. Rồi: " + x.viec; }
+      if(gop.length && D.huy[c]) Object.assign(x, gopHuy(x));
       if(x.nham){ K.sfxErr(); last = null; ve(); K.showToast("ton-toast", "err", "Đây là mã ĐƠN HÀNG. Quét lại mã VẬN ĐƠN trên phiếu."); return; }
-      last = { c:c, g:x.g, san:x.san, so:x.so, viec:x.viec };
-      if(x.g){ S.quet[c] = { g:x.g, san:x.san, so:x.so, viec:x.viec, hoan:!!x.hoan, la:!!x.la, luc:new Date().toISOString(), lan:1, ai:K.state.staffName }; delete S.tay[c]; luu(); }
-      if(x.g === "dong") K.sfxOk(); else if(x.g === "thua" || !x.g) K.sfxErr(); else K.sfxDup();
+      last = { c:c, g:x.g, san:x.san, so:x.so, viec:x.viec, nhe:x.g === "dong" && !x.ky };
+      if(x.g){ S.quet[c] = { g:x.g, san:x.san, so:x.so, viec:x.viec, hoan:!!x.hoan, la:!!x.la, ky:!!x.ky, gopHuy:!!x.gopHuy, don:gop.join(" + ") || (D.huy[c] && D.huy[c].ma) || "", luc:new Date().toISOString(), lan:1, ai:K.state.staffName }; delete S.tay[c]; luu(); }
+      if(last.nhe) K.sfxOk(); else if(x.g === "trung") K.sfxDup(); else K.sfxErr();
       ve();
     }).catch(function(err){ delete dangQuet[c]; console.error(err); K.sfxErr(); K.showToast("ton-toast", "err", "Mã " + c + " CHƯA được ghi: không đọc được số liệu. Kiểm tra mạng rồi quét lại."); });
   }
@@ -227,11 +251,13 @@ window.DonTon = (function(){
   /* ---------- vẽ ---------- */
   var CSS = ".ton-now{border-radius:12px;padding:14px 16px;margin:0 0 12px;border:2px solid var(--border)}.ton-now .g{font-family:Sora;font-size:22px;font-weight:700}.ton-now .c,.ton-r .c{font-family:'IBM Plex Mono',monospace;font-weight:600;word-break:break-all}" +
     ".ton-now .v{font-size:19px;font-weight:600;line-height:1.4;margin:8px 0 0}.ton-now dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}.ton-now dt{color:var(--ink-2)}.ton-now dd{margin:0;font-weight:600}" +
-    ".ton-dong,.ton-thieu{background:var(--good-soft);border-color:var(--good)}.ton-tim{background:var(--warn-soft);border-color:var(--warn)}.ton-trung,.ton-thua{background:var(--crit-soft);border-color:var(--crit)}.ton-khac{background:var(--surface-3)}" +
-    ".ton-gs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 12px}.ton-gs>div{background:var(--surface-2);border:1px solid var(--border-soft);border-radius:10px;padding:8px 10px;min-width:0}.ton-gs b{display:block;font-family:Sora;font-size:22px;line-height:1.2}.ton-gs span{font-size:12.5px;font-weight:600}.ton-gs small{display:block;font-size:11.5px;color:var(--ink-3)}" +
-    ".ton-h{display:flex;justify-content:space-between;gap:8px;margin:16px 0 4px;font-size:14px;font-weight:700}.ton-h small{font-weight:500;color:var(--ink-3)}.ton-r{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--border-soft);font-size:13px}.ton-r .c{font-size:14px;cursor:pointer}.ton-r .m{color:var(--ink-3);font-size:12px}.ton-r .v{line-height:1.45}.ton-r.x{opacity:.6}" +
+    ".ton-thieu{background:var(--good-soft);border-color:var(--good)}.ton-tim,.ton-dong{background:var(--warn-soft);border-color:var(--warn)}.ton-trung,.ton-thua,.ton-huy{background:var(--crit-soft);border-color:var(--crit)}.ton-khac{background:var(--surface-3)}" +
+    ".ton-nhe{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border-radius:10px;padding:9px 12px;margin:0 0 12px;background:var(--good-soft);color:var(--good-ink);font-size:14px;font-weight:600}.ton-nhe .c{font-family:'IBM Plex Mono',monospace;word-break:break-all}" +
+    ".ton-dg{display:flex;align-items:center;gap:12px;border:1px solid var(--border-soft);background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:14px}.ton-dg b{font-family:Sora;font-size:22px}.ton-dg small{color:var(--ink-3);font-size:12.5px}" +
+    ".ton-n{border-left:4px solid var(--border);padding-left:12px;margin:16px 0 0}.ton-n.huy,.ton-n.trung,.ton-n.thua{border-color:var(--crit)}.ton-n.thieu,.ton-n.tim{border-color:var(--warn)}.ton-n.dong{border-color:var(--good)}.ton-n .ton-h{margin-top:0}" +
+    ".ton-h{display:flex;justify-content:space-between;gap:8px;margin:16px 0 4px;font-size:14px;font-weight:700}.ton-h small{font-weight:500;color:var(--ink-3)}.ton-r{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--border-soft);font-size:13px}.ton-r .c{font-size:17px;cursor:pointer}.ton-r .m{color:var(--ink-3);font-size:12px}.ton-r .v{line-height:1.45}.ton-r.x{opacity:.6}" +
     ".ton-r .ok{color:var(--good-ink);font-weight:700;font-size:12px;text-align:right}.ton-bar{height:8px;border-radius:9px;background:var(--surface-3);overflow:hidden;margin:6px 0 12px}.ton-bar i{display:block;height:100%;background:var(--accent)}.ton-warn{background:var(--crit-soft);color:var(--crit-ink);border-radius:8px;padding:9px 11px;font-size:13px;font-weight:600;margin:0 0 10px}" +
-    ".ton-ls{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border-soft);font-size:13px}@media(max-width:640px){.ton-gs{grid-template-columns:repeat(3,1fr)}.ton-now .v{font-size:17px}}";
+    ".ton-ls{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border-soft);font-size:13px}@media(max-width:640px){.ton-now .v{font-size:17px}.ton-r .c{font-size:16px}}";
   function khung(){
     root.innerHTML = '<style>' + CSS + '</style><div class="scan-layout"><div class="card"><h2>Xử lý đơn tồn</h2><p class="sub">Quét hết phiếu và kiện còn ở kho, trước khi in đơn mới và trước khi shipper tới.</p>' +
       '<div id="ton-dk"></div><div id="ton-nhap" hidden><label class="field-label" for="ton-code">Mã trên phiếu / kiện</label><input class="order-code" id="ton-code" placeholder="Quét mã vận đơn (hoả tốc: mã đơn hàng)…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />' +
@@ -239,8 +265,25 @@ window.DonTon = (function(){
     el("ton-code").addEventListener("keydown", function(e){ if(e.key !== "Enter") return; e.preventDefault(); var v = this.value; this.value = ""; quet(v); });
   }
   function dong(v){
-    return '<div class="ton-r' + (v.xong ? " x" : "") + '"><div><div class="c" data-copy="' + h(v.c) + '" title="Bấm để copy">' + h(v.c) + (v.lan > 1 ? " · quét " + v.lan + " lần" : "") + '</div><div class="m">' + h(v.san) + ' · Sổ Kho: ' + h(v.so) + (v.don && v.don !== v.c ? " · đơn " + h(v.don) : "") + '</div><div class="v">' + h(v.viec) + '</div></div>' +
-      '<div>' + (v.xong ? '<div class="ok">✓ ' + h(v.xong) + '</div>' : "") + (chiXem ? "" : v.tay ? '<button type="button" class="btn ghost small" data-t="bo" data-c="' + h(v.c) + '">Hoàn tác</button>' : v.xong ? "" : '<button type="button" class="btn small" data-t="xong" data-c="' + h(v.c) + '">Đã xử lý</button>') + '</div></div>';
+    return '<div class="ton-r' + (v.xong ? " x" : "") + '"><div><div class="c" data-copy="' + h(v.c) + '" title="Bấm để copy">' + h(v.c) + '</div><div class="v">' + h(v.viec) + '</div><div class="m">' + h(v.san) + ' · Sổ Kho: ' + h(v.so) + (v.don && v.don !== v.c ? " · đơn " + h(v.don) : "") + '</div></div>' +
+      '<div>' + (v.xong ? '<div class="ok">✓ ' + h(v.xong) + '</div>' : "") + (chiXem ? "" : v.tay ? '<button type="button" class="btn ghost small" data-t="bo" data-c="' + h(v.k) + '">Hoàn tác</button>' : v.xong ? "" : '<button type="button" class="btn small" data-t="xong" data-c="' + h(v.k) + '">Đã xử lý</button>') + '</div></div>';
+  }
+  /* 1 danh sách việc duy nhất: Đóng = 1 dòng số lượng, các nhóm còn lại = từng mã; việc xong gập xuống cuối */
+  function danhSach(vs){
+    var chot = !!S.chot_luc, moi = function(x, y){ return x.luc < y.luc ? 1 : -1; };
+    var dg = vs.filter(function(v){ return v.g === "dong"; }), dgCon = dg.filter(function(v){ return !v.xong; }).length;
+    var ct = vs.filter(function(v){ return v.g && (v.g !== "dong" || v.ky); }), con = ct.filter(function(v){ return !v.xong; }), het = ct.filter(function(v){ return v.xong; });
+    var kq = '<div class="ton-h" style="margin-top:0"><span>' + (chot ? "Việc phải làm" : "Đơn cần xử lý") + (con.length ? " (" + con.length + ")" : "") + '</span></div>';
+    if(dg.length) kq += '<div class="ton-dg"><b>' + dg.length + '</b><div><strong>Đóng</strong> · ' + (dgCon ? "đóng hàng, tích đi, giao shipper" : "đã tích đi hết") +
+      (dgCon ? '<br><small>Còn ' + dgCon + ' mã chưa tích đi' + (chot ? ', xem mã ở ô "Đã xử lý, chưa đóng" đầu trang' : "") + '</small>' : "") + '</div></div>';
+    NHOM.forEach(function(n){
+      var a = con.filter(function(v){ return v.g === n[0]; }); if(!a.length) return;
+      kq += '<div class="ton-n ' + n[0] + '"><div class="ton-h"><span>' + (n[0] === "dong" ? "Kiểm trước khi đóng" : n[1]) + ' (' + a.length + ')</span><small>' + (n[0] === "dong" ? "Hết hàng, hoặc kiện gộp có đơn huỷ" : n[2]) + '</small></div>' + a.sort(moi).map(dong).join("") + '</div>';
+    });
+    if(!con.length) kq += '<div class="empty-state">' + (chot ? (dgCon ? "Không có đơn huỷ, trùng, thiếu, tìm, thừa nào phải xử lý." : "Xong hết việc của lượt này.") : vs.length ? "Chưa gặp đơn huỷ, trùng nào phải xử lý. Cứ quét tiếp." : "Quét mã đầu tiên để bắt đầu.") + '</div>';
+    if(!chot) kq += '<p class="hint">Đơn Thiếu phiếu và đơn phải Tìm: bấm chốt lượt mới biết.</p>';
+    if(het.length) kq += '<button type="button" class="btn ghost small" style="margin-top:14px" data-t="mo" aria-expanded="' + moXong + '">' + (moXong ? "Ẩn" : "Xem") + ' ' + het.length + ' việc đã xong</button>' + (moXong ? het.map(function(v){ return dong(Object.assign({}, v, { viec:TEN[v.g] + ": " + v.viec })); }).join("") : "");
+    return kq;
   }
   function ve(){
     if(!root || !el("ton-kq")) return;
@@ -259,18 +302,12 @@ window.DonTon = (function(){
       chan = chiXem ? '<button type="button" class="btn ghost block" data-t="ve">Quay lại</button>'
         : S.chot_luc ? '<p class="hint">Tìm thấy phiếu hoặc kiện thì cứ quét tiếp, đơn tự rời nhóm Thiếu / Tìm.</p><button type="button" class="btn ghost block" data-t="bat">Bắt đầu lượt mới</button>'
         : '<button type="button" class="btn" data-t="chot">Đã quét hết, chốt lượt</button><button type="button" class="btn ghost block" data-t="bat" style="margin-top:8px">Bỏ lượt này, bắt đầu lại</button>'; /* 23/12/2026: lượt dở lấy danh sách cũ thì bắt đầu lại được, không phải chốt khống */
-      if(last) kq += '<div class="ton-now ' + (last.g ? "ton-" + last.g : "ton-khac") + '" role="status"><div class="g">' + (last.g ? TEN[last.g] : "Không phải đơn tồn") + '</div><div class="c">' + h(last.c) + '</div><p class="v">' + h(last.viec) + '</p><dl><dt>Trên sàn</dt><dd>' + h(last.san) + '</dd><dt>Sổ Kho</dt><dd>' + h(last.so) + '</dd></dl></div>';
-      kq += '<div class="ton-gs">' + NHOM.map(function(n){ var cho = !S.chot_luc && (n[0] === "thieu" || n[0] === "tim"), a = vs.filter(function(v){ return v.g === n[0]; }), c = a.filter(function(v){ return !v.xong; }).length;
-        return '<div><span>' + n[1] + '</span><b>' + (cho ? "–" : a.length) + '</b><small>' + (cho ? "chốt mới biết" : !a.length ? "không có" : c ? "còn " + c + " việc" : "xong hết") + '</small></div>'; }).join("") + '</div>';
-      NHOM.forEach(function(n){
-        var a = vs.filter(function(v){ return v.g === n[0]; }); if(!a.length) return;
-        a.sort(function(x, y){ return (x.xong ? 1 : 0) - (y.xong ? 1 : 0) || (x.luc < y.luc ? 1 : -1); });
-        kq += '<div class="ton-h"><span>' + n[1] + ' (' + a.length + ')</span><small>' + n[2] + '</small></div>' + a.map(dong).join("");
-      });
-      if(!vs.length) kq += '<div class="empty-state">' + (S.chot_luc ? "Không còn đơn tồn nào." : "Quét mã đầu tiên để xem phải làm gì.") + '</div>';
+      if(last && last.nhe) kq += '<div class="ton-nhe" role="status"><span>✓ Đóng</span><span class="c">' + h(last.c) + '</span><small>' + h(last.viec) + '</small></div>';
+      else if(last) kq += '<div class="ton-now ' + (last.g ? "ton-" + last.g : "ton-khac") + '" role="status"><div class="g">' + (last.g ? TO[last.g] : "Không phải đơn tồn") + '</div><div class="c">' + h(last.c) + '</div><p class="v">' + h(last.viec) + '</p><dl><dt>Trên sàn</dt><dd>' + h(last.san) + '</dd><dt>Sổ Kho</dt><dd>' + h(last.so) + '</dd></dl></div>';
+      kq += danhSach(vs);
     }
     if(!chiXem && lich && lich.length && (!S || S.chot_luc)) kq += '<div class="ton-h"><span>Các lượt gần đây</span></div>' + lich.map(function(l){ var t = l.tom_tat || {};
-      return '<div class="ton-ls"><div><b>' + h(l.staff) + '</b> · ' + h(gio(l.bat_dau)) + (l.chot_luc ? "" : " · chưa chốt") + '<div style="color:var(--ink-3);font-size:12px">' + NHOM.map(function(n){ return n[1] + " " + (t[n[0]] || 0); }).join(" · ") + ' · còn ' + (t.con || 0) + ' việc</div></div><button type="button" class="btn ghost small" data-t="xem" data-c="' + h(l.id) + '">Xem</button></div>'; }).join("");
+      return '<div class="ton-ls"><div><b>' + h(l.staff) + '</b> · ' + h(gio(l.bat_dau)) + (l.chot_luc ? "" : " · chưa chốt") + '<div style="color:var(--ink-3);font-size:12px">' + NHOM.filter(function(n){ return n[0] === "dong" || t[n[0]]; }).map(function(n){ return n[1] + " " + (t[n[0]] || 0); }).join(" · ") + ' · còn ' + (t.con || 0) + ' việc</div></div><button type="button" class="btn ghost small" data-t="xem" data-c="' + h(l.id) + '">Xem</button></div>'; }).join("");
     el("ton-dk").innerHTML = w + dk; el("ton-chan").innerHTML = chan; el("ton-kq").innerHTML = kq;
   }
   function bam(e){
@@ -281,6 +318,7 @@ window.DonTon = (function(){
     if(t === "cam") K.openScanner(quet, "ton-toast");
     if(t === "xong"){ S.tay[c] = { ai:K.state.staffName || "", luc:new Date().toISOString() }; luu(); ve(); }
     if(t === "bo"){ delete S.tay[c]; luu(); ve(); }
+    if(t === "mo"){ moXong = !moXong; ve(); }
     if(t === "chot"){
       if(!Object.keys(S.quet).length && Object.keys(S.don).length && !confirm("Chưa quét mã nào. Chốt thì tất cả đơn sẽ thành Thiếu hoặc Tìm. Vẫn chốt?")) return;
       b.disabled = true;

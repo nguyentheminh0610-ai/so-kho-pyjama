@@ -91,7 +91,7 @@
   <p class="goal"><b>Mục đích:</b> quét mã nào cũng biết ngay phải làm gì. Trạng thái trên sàn là gốc, rồi mới tới Sổ Kho.</p>
 
   <div class="box"><b class="h">Cách làm</b>
-    1. Sổ Kho → tab <b>Đơn tồn</b> → Bắt đầu lượt. 2. Quét hết phiếu, kiện còn ở kho, làm theo chữ to trên màn hình. 3. Quét hết thì bấm <b>Chốt lượt</b> để biết đơn Thiếu và đơn phải Tìm.
+    1. Sổ Kho → tab <b>Đơn tồn</b> → Bắt đầu lượt. 2. Quét hết phiếu, kiện còn ở kho, làm theo chữ to trên màn hình. Màn đỏ (huỷ, trùng, thừa) thì bỏ riêng ra ngay. 3. Quét hết thì bấm <b>Chốt lượt</b>, làm theo danh sách: Đóng chỉ ghi số lượng; Huỷ, Trùng, Thiếu, Tìm, Thừa có từng mã vận đơn.
     <div class="why">Tab này chỉ hướng dẫn. Đóng xong vẫn phải quét ở “Tích đơn đi”, kiện huỷ vẫn phải quét ở “Tích đơn hoàn”.</div></div>
 
   <h2>10 tình huống</h2>
@@ -101,8 +101,8 @@
     <tr class="go"><td>THIẾU</td><td>Chưa tích, không có phiếu</td><td>In lại 1 phiếu, đóng, tích đi. Thấy phiếu cũ thì xé</td></tr>
     <tr class="stop"><td>TRÙNG</td><td>Đã tích, vẫn thấy ở kho</td><td>Có kiện: giao shipper, không tích lại, phiếu thừa thì xé. Chỉ có phiếu: không đóng lại, báo quản lý</td></tr>
     <tr class="ask"><td>TÌM</td><td>Đã tích, không có kiện</td><td>Tìm khu chờ shipper, hỏi shipper. Shipper không cầm thì báo quản lý</td></tr>
-    <tr class="stop"><td>THỪA</td><td rowspan="3" style="background:#fff">Shopee, TikTok: <b>Đã hủy</b></td><td>Chưa tích, có phiếu</td><td>Bỏ phiếu. Đã lỡ đóng thì bóc, cất kệ</td></tr>
-    <tr class="stop"><td>THỪA</td><td>Đã tích, có kiện</td><td>Không giao. Bóc, kiểm, cất kệ, quét Tích đơn hoàn</td></tr>
+    <tr class="stop"><td>HUỶ</td><td rowspan="3" style="background:#fff">Shopee, TikTok: <b>Đã hủy</b></td><td>Chưa tích, có phiếu</td><td>Bỏ phiếu. Đã lỡ đóng thì bóc, cất kệ</td></tr>
+    <tr class="stop"><td>HUỶ</td><td>Đã tích, có kiện</td><td>Không giao. Bóc, kiểm, cất kệ, quét Tích đơn hoàn</td></tr>
     <tr class="ask"><td>TÌM</td><td>Đã tích, không có kiện</td><td>Nhặt lại kiện, về kho thì quét Tích đơn hoàn</td></tr>
     <tr class="stop"><td>THỪA</td><td>Shopee: <b>Đang giao</b><br>TikTok: <b>Đang vận chuyển</b></td><td>Còn phiếu hoặc kiện</td><td>Phiếu: xé. Kiện: để riêng, quản lý xác nhận mới bóc</td></tr>
     <tr class="go"><td>ĐÓNG</td><td>Không có trên sàn</td><td>Đơn gửi bù, chưa tích</td><td>Đóng, tích đi, giao shipper SPX</td></tr>
