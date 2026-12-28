@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn dùng Sổ Kho</title>
+<!-- Bản cho nhân viên kho học Sổ Kho (Claude soạn 28/12/2026 theo yêu cầu chủ shop, ảnh chụp thật từ Sổ Kho cùng ngày).
+     Kiến thức gốc: .claude/shared/quy-trinh-don-ton-kho.md, giay-goi-giay-in.md, reference_luong_nhan_vien_kho.md.
+     Sổ Kho đổi giao diện thì chụp lại ảnh trong huong-dan-anh/ và sửa đoạn chữ tương ứng. -->
+<style>
+  body{font-family:"Segoe UI",Arial,sans-serif;color:#222;max-width:860px;margin:0 auto;padding:24px 18px;line-height:1.55;font-size:15px}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:20px;margin:34px 0 8px;padding-top:12px;border-top:2px solid #2f5e52;color:#2f5e52}
+  h3{font-size:16px;margin:18px 0 6px}
+  .sub{color:#666;margin:0 0 14px}
+  img{max-width:100%;border:1px solid #ddd;border-radius:8px;margin:6px 0 10px;display:block}
+  table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:14px}
+  th,td{border:1px solid #ddd;padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f3f1ec}
+  .box{background:#f3f1ec;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .warn{background:#fbe3e3;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:14px}
+  .flow span{background:#e4efe9;border-radius:6px;padding:5px 9px;font-weight:600}
+  .flow b{color:#999}
+  ul{margin:6px 0 10px;padding-left:22px}
+  li{margin:3px 0}
+  .toc{columns:2;font-size:14px}
+  @media print{body{padding:0;font-size:13px} h2{break-before:auto} img,table,.box,.warn{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<h1>Hướng dẫn dùng Sổ Kho</h1>
+<p class="sub">Dành cho nhân viên kho SOME.TIME. Mỗi phần gồm: nó là gì, để làm gì, dùng thế nào.</p>
+
+<div class="box">
+<b>Sổ Kho dùng để làm gì?</b> Ghi lại mọi kiện ra vào kho: kiện gửi đi, kiện hoàn về, đơn chưa đóng được, lỗi giao hàng.
+Nhờ đó shop biết đơn nào đã đi, kiện nào thất lạc, ai đóng đơn nào. Lương của bạn cũng tính thẳng từ những gì bạn quét ở đây,
+nên <b>quét đúng, quét đủ là quyền lợi của chính bạn</b>.
+</div>
+
+<p class="toc">
+1. Chọn tên đầu ca<br>2. Ô tra cứu 1 mã<br>3. Khối số đơn trên sàn<br>4. Hàng về kho<br>5. Việc cần làm<br>
+6. Tab 1. Tích đơn hoàn<br>7. Tab 2. Tích đơn đi<br>8. Tab Đơn tồn<br>9. Tab 3. Tổng quan<br>10. Tab 4. Danh sách<br>
+11. Tab 5. Thống kê lỗi<br>12. Tab 6. Lương<br>13. Tab 7. Vật tư<br>14. Tab 8. Nhập hàng<br>15. Màn hình đỏ "Đơn trùng"<br>16. Đọc số đơn trên sàn<br>17. Lưu ý khi in đơn
+</p>
+
+<h2>1. Chọn tên đầu ca</h2>
+<img src="huong-dan-anh/01-chon-ten.png" alt="Hộp chọn tên" style="max-width:340px">
+<ul>
+<li><b>Là gì:</b> mở Sổ Kho là hiện hộp "Hôm nay ai đang trực?".</li>
+<li><b>Để làm gì:</b> mọi đơn quét sau đó ghi tên bạn. Ngày công, tiền đơn, tỉ lệ lỗi đều tính theo tên này.</li>
+<li><b>Cách dùng:</b> bấm đúng tên mình trước khi quét bất cứ thứ gì. Hai bạn cùng đóng thì bấm cả hai tên (mỗi bạn được tính nửa đơn), một bạn về thì bấm bỏ tên bạn đó trên thanh "Đang trực" góc phải.</li>
+</ul>
+<div class="warn">Quét dưới tên người khác = đơn đó tính cho người khác, lỗi cũng tính cho người khác.</div>
+
+<h2>2. Ô tra cứu 1 mã</h2>
+<img src="huong-dan-anh/02-tc-board.png" alt="Ô tra cứu">
+<ul>
+<li><b>Là gì:</b> ô tìm kiếm trên cùng. Gõ hoặc quét 1 mã vận đơn / mã đơn hàng rồi Enter.</li>
+<li><b>Để làm gì:</b> xem cả hành trình của đơn đó: trên sàn đang thế nào → đã in phiếu chưa → kho tích đi chưa → hãng giao chưa → hoàn về chưa → có gửi bù, có lỗi không.</li>
+<li><b>Khi nào dùng:</b> gặp 1 phiếu hay 1 kiện không biết xử lý sao. Ô này <b>chỉ để xem</b>, không ghi gì vào sổ.</li>
+<li>Trạng thái trên sàn chỉ có với đơn trong 10 ngày gần đây.</li>
+</ul>
+
+<h2>3. Khối số đơn trên sàn</h2>
+<img src="huong-dan-anh/03-live-board.png" alt="Khối 4 ô số đơn">
+<p><b>Để làm gì:</b> nhìn 1 lần là biết <b>hôm nay còn bao nhiêu đơn phải làm</b>, kể cả khi bạn chưa tới kho. Số lấy thẳng từ 2 sàn (qua Sapo),
+đã trừ những đơn kho đã tích đi. Chấm cam = Shopee, chấm đen = TikTok.</p>
+
+<p>Mỗi đơn đi lần lượt qua các ô từ trái sang phải:</p>
+<div class="flow"><span>Khách đặt</span><b>→</b><span>Chưa xử lý</span><b>→</b><span>Đã xử lý, chưa đóng</span><b>→</b><span>Đã đóng, chưa đi</span><b>→</b><span>Hãng lấy hàng = hết khỏi khối</span></div>
+
+<table>
+<tr><th style="width:24%">Ô</th><th>Nghĩa là</th><th style="width:32%">Kho cần làm</th></tr>
+<tr><td><b>Chưa xử lý</b></td><td>Đơn khách đã đặt, shop chưa xác nhận nên chưa có mã vận đơn, chưa in được phiếu. Trên sàn: Shopee "Chưa xử lý", TikTok "Đang chờ vận chuyển".</td><td>Chưa làm gì. Đây là số đơn sắp phải đóng, để biết hôm nay nhiều hay ít việc.</td></tr>
+<tr><td><b>Đã xử lý, chưa đóng</b></td><td>Đơn đã có mã vận đơn (thường là đã in phiếu) nhưng kho <b>chưa quét Tích đơn đi</b>. Trên sàn: Shopee "Đã xử lý", TikTok "Đang chờ lấy hàng".</td><td>Tìm phiếu, đóng hàng, quét Tích đơn đi. Quét xong đơn tự chuyển sang ô bên phải.</td></tr>
+<tr><td><b>Đã đóng, chưa đi</b></td><td>Kho đã tích đi nhưng hãng vận chuyển <b>chưa quét nhận</b>. Kiện vẫn đang nằm ở kho, hoặc shipper bỏ sót.</td><td>Giao cho shipper. Số này còn tới hôm sau thì tìm kiện ngoài kho, hỏi shipper.</td></tr>
+<tr><td><b>Huỷ trước giao hôm nay</b></td><td>Kho đã đóng và tích đi, nhưng khách huỷ đơn trước khi hãng lấy. Shipper sẽ không quét nhận kiện này được.</td><td>Tìm lại kiện đó, <b>không giao shipper</b>, quét vào <b>Tích đơn hoàn</b> rồi bóc ra cất kệ.</td></tr>
+</table>
+
+<p>Dòng chữ nhỏ dưới ô "Huỷ trước giao":</p>
+<ul>
+<li><b>Đã về kho:</b> số kiện huỷ đã được quét lại vào Tích đơn hoàn.</li>
+<li><b>Chưa đóng:</b> đơn bị huỷ khi phiếu đã in nhưng kho chưa đóng. Không có kiện, chỉ cần <b>bỏ phiếu đó đi</b>.</li>
+<li><b>Hôm qua:</b> số đơn huỷ trước giao của hôm qua, để đối chiếu.</li>
+</ul>
+
+<h3>Cập nhật thế nào</h3>
+<ul>
+<li>Số tự cập nhật <b>5 phút/lần, từ 8h sáng tới 2h đêm</b>. Giờ cập nhật ghi ở góc trái dưới ("Cập nhật 02:00").</li>
+<li>Vừa quét xong mà số chưa đổi ngay là bình thường: chờ tối đa 5 phút. Hãng lấy hàng thì sàn báo chậm thêm khoảng 10 phút, ngày sale có khi hơn 1 tiếng.</li>
+<li>Trong giờ chạy mà quá 20 phút không có số mới, sổ hiện chữ đỏ "số liệu cũ": lúc đó xem thẳng trên sàn.</li>
+<li>Bấm vào 1 ô để xem danh sách mã đơn trong ô đó.</li>
+<li>Góc phải có 3 link: <b>"Hướng dẫn Sổ Kho"</b> (chính tài liệu này), <b>"Lưu ý in đơn"</b> (tờ A4 dán ở kho) và <b>"Quy trình đơn tồn"</b> (hướng dẫn xử lý đơn cũ, 2 tờ A4).</li>
+</ul>
+<div class="box"><b>Đơn hoả tốc treo mãi ở "Đã xử lý, chưa đóng"</b> dù đã tích đi: Shopee có thể đã đổi mã vận đơn khi đặt lại tài xế. Tra mã mới trên Shopee rồi báo quản lý.</div>
+
+<h2>4. Hàng về kho</h2>
+<img src="huong-dan-anh/04-hvk-board.png" alt="Thẻ Hàng về kho">
+<ul>
+<li><b>Là gì:</b> danh sách kiện sàn báo <b>phải quay về kho</b> mà kho chưa quét Tích đơn hoàn. Chia 2 cột TikTok | Shopee.</li>
+<li><b>Để làm gì:</b> không để kiện hoàn bị thất lạc. Kiện nào sàn báo về mà kho không nhận được thì shop còn kịp khiếu nại.</li>
+<li><b>Thứ tự trong mỗi cột:</b>
+  <ul>
+  <li>🔴 <b>Quá 3 ngày, check ngay:</b> sàn báo về 3–7 ngày rồi mà chưa quét. Tìm kiện ngay, không thấy thì báo quản lý.</li>
+  <li><b>Sàn báo về hôm nay:</b> có giờ sàn báo. Kiện đã quét thì hiện mờ.</li>
+  <li><b>Các ngày trước, chưa về:</b> trễ 1–2 ngày.</li>
+  <li>Kiện trễ hơn 7 ngày gập trong nút "Xem thêm".</li>
+  </ul></li>
+<li><b>Nhãn:</b> <i>Trả hàng</i> (khách nhận rồi trả), <i>Bom</i> (khách không nhận), <i>Huỷ trước giao</i> (kiện kho đã tích đi rồi khách huỷ).</li>
+<li><b>Cách dùng:</b> quét kiện vào Tích đơn hoàn là dòng tự mất. Bấm vào mã để copy.</li>
+<li>Nút <b>"Đã xử lý"</b> chỉ dành cho kiện chắc chắn không về nữa (mất hàng, đã khiếu nại sàn, sàn báo sai), bắt buộc ghi lý do.</li>
+</ul>
+
+<h2>5. Việc cần làm</h2>
+<img src="huong-dan-anh/05-notice-board.png" alt="Việc cần làm">
+<ul>
+<li><b>Là gì:</b> bảng việc quản lý giao cho kho: đơn gửi bù, đơn KOC, thông báo chung.</li>
+<li><b>Cách dùng:</b> đọc <b>trước khi in đơn</b>. Làm xong bấm "Đã xong". "Xem lịch sử" để xem việc 7 ngày qua.</li>
+<li>Đầu ca sổ hiện 1 hộp <b>"Đơn cần xử lý"</b>, tóm tắt số đơn phải làm. Đọc rồi bấm "Đã xem".</li>
+</ul>
+
+<h2>6. Tab 1. Tích đơn hoàn</h2>
+<img src="huong-dan-anh/06-tabnav.png" alt="Thanh tab">
+<img src="huong-dan-anh/tab-returns.png" alt="Tab Tích đơn hoàn">
+<ul>
+<li><b>Để làm gì:</b> ghi nhận kiện đã quay về kho. Có quét thì shop mới biết kiện đã về, không quét là coi như thất lạc.</li>
+<li><b>Cách dùng:</b> chọn loại trước, rồi quét mã vận đơn (Enter là lưu luôn):
+  <ul>
+  <li><b>Hoàn trả — cần bóc kiểm:</b> khách đã nhận rồi gửi trả. Bóc ra kiểm mẫu, size, số lượng.</li>
+  <li><b>Huỷ / Bom hàng — lên kệ luôn:</b> khách không nhận hoặc huỷ. Cất lên kệ.</li>
+  </ul></li>
+<li>Hàng có vấn đề thì tích ô <b>"Đơn này có vấn đề"</b> và chọn lý do: hàng hỏng, hoặc hàng không phải của shop (quay video bóc kiện, báo quản lý).</li>
+<li>Bảng bên phải là kiện đã tích hôm nay. Tích nhầm thì bấm Sửa hoặc Xoá ngay trên dòng đó.</li>
+<li>Mỗi kiện hoàn quét được tính tiền tích hoàn vào lương.</li>
+</ul>
+
+<h2>7. Tab 2. Tích đơn đi</h2>
+<img src="huong-dan-anh/tab-outbound.png" alt="Tab Tích đơn đi">
+<h3>Ô trên: Tích đơn gửi đi</h3>
+<ul>
+<li><b>Để làm gì:</b> bằng chứng kiện đã rời kho. Đơn thất lạc trên đường thì shop dùng để khiếu nại. Đây cũng là số đơn tính lương của bạn.</li>
+<li><b>Cách dùng:</b> đóng xong kiện nào quét kiện đó. Quét xong tự lưu, quét liên tục được. Sàn tự nhận ra qua mã.</li>
+<li>Máy quét hỏng thì bấm "Quét bằng camera điện thoại".</li>
+</ul>
+<h3>Ô dưới: Đơn đã in nhưng chưa đóng được</h3>
+<ul>
+<li><b>Để làm gì:</b> ghi lại phiếu đã in mà chưa đóng được (hết hàng, lý do khác) để cuối ca không quên.</li>
+<li><b>Cách dùng:</b> chọn lý do trước, rồi quét mã đơn. Chọn "Khác" thì phải ghi rõ lý do (ít nhất 10 chữ).</li>
+<li>Đơn ghi <b>Hết hàng</b> được miễn tính trễ 3 ngày kể từ lần ghi đầu.</li>
+</ul>
+
+<h2>8. Tab Đơn tồn</h2>
+<img src="huong-dan-anh/tab-ton.png" alt="Tab Đơn tồn">
+<ul>
+<li><b>Để làm gì:</b> dọn sạch đơn cũ <b>trước khi in đơn mới và trước khi shipper tới</b>, để không đơn nào bị bỏ quên.</li>
+<li><b>Cách dùng:</b> bấm "Bắt đầu lượt" → quét hết phiếu và kiện còn ở kho → mỗi mã sổ báo phải làm gì → bấm "Chốt lượt".</li>
+<li>Sổ chia mỗi mã vào 5 nhóm:
+<table>
+<tr><th style="width:18%">Nhóm</th><th>Nghĩa là</th></tr>
+<tr><td><b>Đóng</b></td><td>Đơn sàn đang chờ, kho có phiếu → đóng, tích đi.</td></tr>
+<tr><td><b>Thiếu</b></td><td>Đơn sàn đang chờ mà kho không thấy phiếu → in lại 1 phiếu.</td></tr>
+<tr><td><b>Tìm</b></td><td>Đã tích đi nhưng không thấy kiện ở kho, hãng chưa lấy → tìm kiện, hỏi shipper.</td></tr>
+<tr><td><b>Trùng</b></td><td>Đã tích đi mà vẫn còn 1 kiện nữa ở kho → để riêng, báo quản lý.</td></tr>
+<tr><td><b>Thừa</b></td><td>Sàn không cần đi nữa (huỷ) mà còn ở kho → bóc, kiểm, cất kệ.</td></tr>
+</table></li>
+<li>Tab này <b>chỉ hướng dẫn</b>, không tự tích đi hay tích hoàn. Muốn ghi thì vẫn quét ở tab 1 và 2.</li>
+<li>Thấy khung đỏ "Số liệu sàn đang cũ" thì mở sàn kiểm lại trước khi in lại phiếu hoặc bỏ phiếu.</li>
+</ul>
+
+<h2>9. Tab 3. Tổng quan</h2>
+<img src="huong-dan-anh/tab-dashboard.png" alt="Tab Tổng quan">
+<ul>
+<li><b>Để làm gì:</b> xem kết quả cả tháng của kho.</li>
+<li><b>Số đơn hoàn, số đơn đi</b> trong tháng, chia theo sàn.</li>
+<li><b>Lỗi shop trong tháng</b> và <b>lỗi kho vận theo từng nhân viên</b>: tỉ lệ đóng đơn sai của bạn, ảnh hưởng thẳng tới thưởng phạt.</li>
+<li><b>Đơn trước 16h:</b> mỗi ô là 1 ngày, % đơn khách đặt trước 4h chiều mà không đi kịp trong ngày. Ô đỏ là ngày trễ nhiều. Bấm vào 1 ngày để xem đơn trễ.
+  Không tính đơn hoả tốc, Chủ nhật, ngày lễ.</li>
+<li><b>Cảnh báo vật tư:</b> giấy gói, giấy in sắp hết.</li>
+</ul>
+
+<h2>10. Tab 4. Danh sách</h2>
+<img src="huong-dan-anh/tab-lists.png" alt="Tab Danh sách">
+<ul>
+<li><b>Để làm gì:</b> xem lại mọi thứ đã quét, theo ngày. Có 4 nút: Đơn đi · Đơn hoàn · Đã in nhưng chưa đóng được · Đơn tích trùng.</li>
+<li><b>Đơn hoàn:</b> cột "Sàn · trạng thái đơn" là trạng thái thật trên sàn, PC tra mỗi tối lúc 20h. Gõ <b>⚠</b> vào ô tìm để lọc kiện cần xem lại (vd quét nhầm đơn đang chờ đi).</li>
+<li>Bóc kiểm xong thấy hàng có vấn đề: bấm <b>Sửa</b> cuối dòng để đánh dấu và chọn lý do.</li>
+</ul>
+
+<h2>11. Tab 5. Thống kê lỗi</h2>
+<img src="huong-dan-anh/tab-errorlog.png" alt="Tab Thống kê lỗi">
+<ul>
+<li><b>Là gì:</b> danh sách đơn lỗi do shop. Quản lý ghi khi khách báo qua chat hoặc yêu cầu trả hàng.</li>
+<li><b>2 loại lỗi chính:</b> <b>Kho vận</b> (giao thiếu, giao nhầm: lỗi đóng gói) và <b>Sản phẩm</b> (hàng lỗi từ nhà cung cấp, không tính cho kho).</li>
+<li>Cột <b>Người đóng đơn</b> là người đã quét đơn đó ở tab 2, không phải người ghi lỗi. Vì vậy chọn đúng tên đầu ca rất quan trọng.</li>
+<li>Lỗi tính vào <b>tháng bạn tích đơn</b>, không phải tháng ghi lỗi.</li>
+<li>Kho tích hoàn đúng mã có lỗi thì sổ tự hiện cảnh báo kèm lý do.</li>
+</ul>
+
+<h2>12. Tab 6. Lương</h2>
+<img src="huong-dan-anh/tab-payroll.png" alt="Tab Lương">
+<ul>
+<li><b>Để làm gì:</b> tự xem lương tạm tính của mình, tính thẳng từ số đơn chính bạn đã quét. Ai cũng xem được để tự đối chiếu.</li>
+<li>Ngày công = số ngày có quét ít nhất 1 đơn. Thưởng chỉ chốt khi hết tháng, trong tháng là số tạm.</li>
+<li>Bấm "Xem cách tính chi tiết" để thấy từng khoản. Thấy sai thì báo quản lý ngay, đừng đợi tới ngày trả lương.</li>
+<li>Từ tháng 1/2027 tính theo quy chế mới (bản part-time / full-time).</li>
+</ul>
+
+<h2>13. Tab 7. Vật tư</h2>
+<img src="huong-dan-anh/tab-supplies.png" alt="Tab Vật tư">
+<ul>
+<li><b>Để làm gì:</b> biết giấy gói, giấy in còn dùng được mấy ngày để mua kịp (mua mất 1–2 ngày).</li>
+<li>Màu giấy theo số SP trong đơn: <b>1 SP vàng · 2 SP xanh lá · 3 SP tím · từ 4 SP đen</b>. Combo 2 cái tính là 2 SP.</li>
+<li>Tồn tự trừ theo số đơn đã đi, nên chỉ là <b>ước tính</b>.</li>
+<li><b>Mỗi tuần đếm thật 1 lần</b>, chọn "Tồn hiện tại", điền số kg (giấy gói) và số xấp (giấy in), bấm Lưu.</li>
+<li>Hàng mua về thì chọn "Nhập thêm".</li>
+</ul>
+
+<h2>14. Tab 8. Nhập hàng</h2>
+<img src="huong-dan-anh/tab-nhap.png" alt="Tab Nhập hàng">
+<ul>
+<li><b>Để làm gì:</b> kiểm số lượng từng bao hàng nhà cung cấp gửi về, để shop trả tiền đúng số thật.</li>
+<li><b>Cách dùng:</b> quản lý nhập trước "bao số mấy, bao nhiêu SP" → bao nằm ở <b>Chờ kiểm</b>. Kho chạm đúng bao theo ngày về → đếm từng mã, từng size → lưu.</li>
+<li>Tổng đếm phải khớp số quản lý nhập. Lệch thì sổ báo đỏ: đếm lại, lệch thật thì vẫn lưu và báo quản lý.</li>
+<li>Bao chưa có trong danh sách: bấm "Kiểm bao chưa có trong danh sách", tự ghi số bao và số trên bao.</li>
+</ul>
+
+<h2>15. Màn hình đỏ "Đơn trùng"</h2>
+<div class="warn">
+Quét Tích đơn đi trúng mã <b>đã tích rồi</b> → cả trang chuyển đỏ "⚠ ĐƠN TRÙNG" và sổ khoá lại.
+<ul>
+<li><b>Nghĩa là:</b> có 2 kiện cùng 1 mã vận đơn (in trùng phiếu). Gửi cả 2 là mất 1 bộ hàng.</li>
+<li><b>Làm gì:</b> nhấc kiện đó ra, <b>để riêng, không giao shipper</b>, bấm "Đã để riêng kiện này — quét tiếp", báo quản lý.</li>
+<li>Quét Tích đơn đi trúng đơn khách đã huỷ thì sổ cũng kêu còi và báo đỏ: để riêng kiện đó.</li>
+</ul>
+</div>
+
+<h2>16. Đọc số đơn trên sàn (Shopee, TikTok)</h2>
+<p>Ô số trên Sổ Kho lấy từ 2 sàn. Phần này giải thích các chỗ trên sàn bạn sẽ nhìn khi in đơn, để biết số nào là việc của kho. Số đỏ trong ảnh khớp với số đánh dưới bảng.</p>
+
+<h3>Shopee: trang chủ</h3>
+<img src="huong-dan-anh/san-shopee-trangchu.png" alt="Shopee trang chủ" style="max-width:520px">
+<table>
+<tr><th style="width:6%">Số</th><th style="width:26%">Mục</th><th>Nghĩa là</th></tr>
+<tr><td>1</td><td>Chờ Lấy Hàng</td><td>Đơn <b>chưa in phiếu</b> (chưa có mã vận đơn). Đây là số đơn sắp phải in và đóng.</td></tr>
+<tr><td>2</td><td>Đã Xử Lý</td><td>Đơn <b>đã in phiếu</b>, đang chờ shipper SPX tới lấy.</td></tr>
+</table>
+
+<h3>Shopee: trang Đơn hàng</h3>
+<img src="huong-dan-anh/san-shopee-donhang.png" alt="Shopee trang đơn hàng">
+<table>
+<tr><th style="width:6%">Số</th><th style="width:26%">Mục</th><th>Nghĩa là / kho làm gì</th></tr>
+<tr><td>1</td><td>Dải xanh "Hoả Tốc"</td><td>Có đơn hoả tốc. Đơn này tài xế tới lấy trong vài giờ, <b>phải in và đóng ngay</b>, không chờ gom cả mẻ.</td></tr>
+<tr><td>2</td><td>Chờ lấy hàng (63)</td><td>Tất cả đơn kho còn phải lo hôm nay: gồm cả đơn chưa in và đơn đã in chờ shipper (số 5).</td></tr>
+<tr><td>–</td><td>Chờ xác nhận</td><td>Khách vừa đặt, sàn chưa duyệt xong. Kho <b>chưa làm gì</b>.</td></tr>
+<tr><td>–</td><td>Đang giao / Đã giao</td><td>Shipper đã lấy hàng / khách đã nhận. Hết việc của kho.</td></tr>
+<tr><td>3</td><td>Trả hàng/Hoàn tiền/Huỷ</td><td>Đơn khách huỷ hoặc trả. Đơn huỷ mà kho đã đóng rồi thì phải tìm kiện ra, không giao shipper.</td></tr>
+<tr><td>4</td><td>Loại đơn: Đơn thường / Đơn Hoả Tốc</td><td>Lọc riêng đơn hoả tốc để làm trước.</td></tr>
+<tr><td>5</td><td>Chưa xử lý (62) / Đã xử lý (1)</td><td><b>Chưa xử lý</b> = chưa in phiếu. <b>Đã xử lý</b> = đã in phiếu, có mã vận đơn. 62 + 1 = 63 ở số 2.</td></tr>
+</table>
+
+<h3>TikTok: trang Quản lý đơn hàng</h3>
+<img src="huong-dan-anh/san-tiktok-donhang.png" alt="TikTok quản lý đơn hàng">
+<table>
+<tr><th style="width:6%">Số</th><th style="width:26%">Mục</th><th>Nghĩa là / kho làm gì</th></tr>
+<tr><td>1</td><td>Cần vận chuyển trong vòng 24 giờ (271)</td><td>Đơn phải giao cho J&amp;T trong 24 giờ tới. Bằng số ở tab "Cần gửi" (số 7).</td></tr>
+<tr><td>2</td><td>Giao nhanh 24h (132)</td><td>Trong số trên, có 132 đơn khách chọn <b>giao nhanh</b>: hạn gửi gắt hơn. In và đóng nhóm này trước.</td></tr>
+<tr><td>3</td><td>Tự động huỷ trong 24 giờ</td><td>Đơn sắp bị sàn tự huỷ vì gửi quá chậm. <b>Phải luôn là 0.</b> Khác 0 thì làm ngay và báo quản lý.</td></tr>
+<tr><td>4</td><td>Quá hạn vận chuyển (1)</td><td>Đơn <b>đã trễ hạn gửi</b>, shop bị trừ điểm. Tìm và đóng đơn này đầu tiên.</td></tr>
+<tr><td>5</td><td>Huỷ (3)</td><td>Đơn khách vừa huỷ. Nếu đã đóng kiện thì tìm ra, không giao shipper, quét Tích đơn hoàn.</td></tr>
+<tr><td>6</td><td>Vận chuyển đúng hạn khi Giao nhanh 24h: 90% (mục tiêu 95%)</td><td>Trong các đơn giao nhanh, bao nhiêu % kho gửi kịp hạn. Dưới 95% là shop bị đánh giá kém. Số này lên khi kho đóng đơn giao nhanh kịp trong ngày.</td></tr>
+<tr><td>7</td><td>Tab Cần gửi (271)</td><td>Toàn bộ đơn kho còn phải làm.</td></tr>
+<tr><td>8</td><td>Tab Đã gửi</td><td>J&amp;T đã lấy hàng. Hết việc của kho.</td></tr>
+<tr><td>–</td><td>Chờ xử lý / Đã huỷ / Giao không thành công</td><td>Chờ xử lý: sàn đang giữ đơn, kho chưa làm. Đã huỷ: đơn huỷ. Giao không thành công: khách không nhận, hàng sẽ hoàn về kho.</td></tr>
+<tr><td>9</td><td>Lọc trạng thái</td><td>Chọn 1 trong 2 trạng thái ở ảnh dưới.</td></tr>
+<tr><td>10</td><td>Nội dung đơn hàng</td><td>Lọc đơn nhiều SKU / 1 mặt hàng / 1 SKU. <b>Dùng khi in đơn</b> (xem mục 17).</td></tr>
+<tr><td>11</td><td>Nhà cung cấp dịch vụ vận chuyển</td><td>Lọc theo hãng vận chuyển.</td></tr>
+<tr><td>12</td><td>Cách giao hàng: Giao nhanh 24h</td><td>Bấm vào để chỉ hiện đơn giao nhanh, in nhóm này trước.</td></tr>
+</table>
+
+<img src="huong-dan-anh/san-tiktok-loc.png" alt="TikTok lọc trạng thái" style="max-width:380px">
+<table>
+<tr><th style="width:6%">Số</th><th style="width:26%">Trạng thái</th><th>Nghĩa là</th></tr>
+<tr><td>1</td><td>Đang chờ vận chuyển (253)</td><td>Đơn <b>chưa in phiếu</b>, chưa có mã vận đơn.</td></tr>
+<tr><td>2</td><td>Đang chờ lấy hàng (18)</td><td>Đơn <b>đã in phiếu</b>, chờ J&amp;T tới lấy. 253 + 18 = 271.</td></tr>
+</table>
+
+<div class="box"><b>Nối với Sổ Kho:</b> ô "Chưa xử lý" trên Sổ Kho = Shopee <i>Chưa xử lý</i> + TikTok <i>Đang chờ vận chuyển</i>.
+Đơn đã in (Shopee <i>Đã xử lý</i>, TikTok <i>Đang chờ lấy hàng</i>) được Sổ Kho chia làm 2: chưa quét Tích đơn đi → ô "Đã xử lý, chưa đóng"; quét rồi → ô "Đã đóng, chưa đi".</div>
+
+<h2>17. Lưu ý khi in đơn</h2>
+<p>Tờ này có bản riêng khổ A4 để dán ở kho.</p>
+<h3>1. TikTok: in theo thứ tự</h3>
+<p>Dùng bộ lọc <b>Nội dung đơn hàng</b> (số 10 ở ảnh TikTok), in lần lượt từng nhóm:</p>
+<div class="flow"><span>① Đơn nhiều SKU</span><b>→</b><span>② Đơn 1 mặt hàng</span><b>→</b><span>③ Đơn 1 SKU</span></div>
+<ul>
+<li><b>SKU</b> là 1 mã hàng cụ thể = 1 mẫu + 1 màu + 1 size. Ví dụ "Shin 03 xanh size M" là 1 SKU, "Shin 03 xanh size L" là SKU khác.</li>
+<li><b>Đơn nhiều SKU:</b> 1 đơn có từ 2 mã hàng khác nhau. Dễ nhặt thiếu, nhặt nhầm nhất nên in và làm trước, lúc còn tỉnh táo.</li>
+<li><b>Đơn 1 mặt hàng / đơn 1 SKU:</b> đơn chỉ có 1 loại hàng. In theo nhóm thì phiếu ra liền nhau theo cùng mẫu, nhặt hàng 1 lượt cho nhiều đơn, nhanh hơn.</li>
+<li>Trong mỗi nhóm, nếu có đơn Giao nhanh 24h hoặc Quá hạn thì in các đơn đó trước.</li>
+</ul>
+<h3>2. Tô bút dạ các phiếu đặc biệt</h3>
+<ul>
+<li>In xong, <b>tô bút dạ</b> lên các phiếu <b>đơn nhiều SKU</b> và <b>đơn 2 sản phẩm</b>.</li>
+<li>Để làm gì: người đóng nhìn thấy màu là biết đơn này phải bỏ nhiều hơn 1 món, đếm lại trước khi dán. Đây là chỗ hay giao thiếu nhất.</li>
+</ul>
+<h3>3. Để hàng ra ngoài: chia theo đơn vị vận chuyển</h3>
+<ul>
+<li>Kiện đóng xong để ra chỗ chờ shipper thì <b>xếp riêng từng hãng</b>: TikTok đi J&amp;T, Shopee đi SPX, đơn hoả tốc để riêng.</li>
+<li>Để làm gì: mỗi shipper chỉ lấy kiện của hãng mình. Để lẫn thì shipper bỏ sót kiện, đơn nằm mãi ở ô "Đã đóng, chưa đi" và bị trễ hạn.</li>
+</ul>
+
+<p class="sub" style="margin-top:30px">Ảnh chụp từ Sổ Kho ngày 28/12/2026. Ảnh sàn (mục 16) do chủ shop chụp cùng ngày. Số trong ảnh chỉ là ví dụ.</p>
+</body>
+</html>
