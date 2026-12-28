@@ -767,7 +767,7 @@
       <p class="duplock-title" id="duplock-title">⚠ ĐƠN TRÙNG</p>
       <div class="duplock-code" id="duplock-code"></div>
       <p class="duplock-info" id="duplock-info">Mã này đã được tích đi rồi.</p>
-      <p class="duplock-hint" id="duplock-hint">Kiện này đang <b>trùng mã vận đơn</b> với 1 kiện đã tích — <b>nhấc kiện này ra, để riêng</b>, không giao cho shipper.<br>Sổ Kho đang khoá: quét tiếp sẽ không ăn cho tới khi bấm nút dưới.</p>
+      <p class="duplock-hint">Kiện này đang <b>trùng mã vận đơn</b> với 1 kiện đã tích — <b>nhấc kiện này ra, để riêng</b>, không giao cho shipper.<br>Sổ Kho đang khoá: quét tiếp sẽ không ăn cho tới khi bấm nút dưới.</p>
       <button type="button" class="duplock-btn" id="duplock-ok">Đã để riêng kiện này — quét tiếp</button>
     </div>
   </div>
@@ -2037,7 +2037,7 @@
      để kiện bỏ sót không bị giấu mất. Bảng chưa có / lỗi mạng -> giữ số cũ, không chặn ai. */
   var LIVE_STALE_MIN = 20; // quá 20 phút trong giờ 8h-2h đêm chưa có số mới = job hỏng 3 lượt liền
   var LIVE_TT_HUY = "Huỷ trước khi giao"; // trùng TT_HUY trong tools/sync_live_orders.py
-  var liveState = { groups:null, quet:null, open:"", seq:0, huyMa:{}, conDi:{}, tich:{} };
+  var liveState = { groups:null, quet:null, open:"", seq:0, huyMa:{}, tich:{} };
   function liveNhatLai(huy, ticked, hoan){ /* hàm thuần: đơn huỷ đã tích đi mà chưa quét hoàn */
     return huy.filter(function(o){ return o.mvd && ticked[o.mq] && !hoan[o.mq]; });
   }
@@ -2093,12 +2093,11 @@
         g.huy = nay.filter(chuaVe); g.huyVe = nay.length - g.huy.length;
         g.huyQua = ngay(dateStr(qua), true).filter(chuaVe); g.huyChua = ngay(todayStr(), false); g.nhat = liveNhatLai(huy, m[0], m[1]);
         var huyMa = {}; huy.forEach(function(o){ if(o.mq) huyMa[o.mq] = o; });
-        var conDi = {}; don.forEach(function(o){ if(o.mq) conDi[o.mq] = true; }); // kiện gộp: cùng mã mà còn đơn khác phải đi
-        return { quet:new Date(rows[0].quet_luc), groups:g, huyMa:huyMa, conDi:conDi, tich:m[0] };
+        return { quet:new Date(rows[0].quet_luc), groups:g, huyMa:huyMa, tich:m[0] };
       });
     }).then(function(d){
       if(!d || seq !== liveState.seq) return;
-      liveState.quet = d.quet; liveState.groups = d.groups; liveState.huyMa = d.huyMa; liveState.conDi = d.conDi; liveState.tich = d.tich;
+      liveState.quet = d.quet; liveState.groups = d.groups; liveState.huyMa = d.huyMa; liveState.tich = d.tich;
       renderLive();
     }).catch(function(err){ console.error("load live orders error", err); if(liveState.groups) renderLive(); });
   }
@@ -2931,17 +2930,17 @@
     return null;
   }
   try { if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function(){ speechSynthesis.getVoices(); }; } } catch(e){}
-  function sfxDupOnce(chu){ // chu: chữ đọc lên, mặc định "Trùng"
+  function sfxDupOnce(){
     sfxTone(1250, 0, 0.12, "square", 0.8); sfxTone(1250, 0.18, 0.12, "square", 0.8);
     var v = sfxVoiceVi(); if(!v) return;
     try {
-      var u = new SpeechSynthesisUtterance(typeof chu === "string" ? chu : "Trùng");
+      var u = new SpeechSynthesisUtterance("Trùng");
       u.voice = v; u.lang = v.lang; u.rate = 1.1; u.volume = 1;
       speechSynthesis.cancel();
       setTimeout(function(){ try { speechSynthesis.speak(u); } catch(e){} }, 320);
     } catch(e){}
   }
-  function dupAlarmStart(chu){ sfxDupOnce(chu); }
+  function dupAlarmStart(){ sfxDupOnce(); }
   function dupAlarmStop(){ try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 
   var dupLocked = false, dupLockAt = 0;
@@ -2969,60 +2968,17 @@
       (day === todayStr() ? " hôm nay" : " ngày "+fmtDate(day)) +
       " · cách đây "+fmtGap(nowMs - new Date(first.scanned_at).getTime());
   }
-  /* Màn đỏ dùng chung cho ĐƠN TRÙNG và ĐƠN ĐÃ HUỶ. o = { title, info, hint, btn, doc: chữ đọc lên,
-     bam: việc làm khi bấm nút (không có thì bấm là mở khoá luôn) } */
-  var dupLockBam = null;
-  function moManDo(code, o){
-    dupLocked = true; dupLockAt = Date.now(); dupLockBam = o.bam || null;
-    $("duplock-title").textContent = o.title;
+  function showDupLock(code){
+    dupLocked = true; dupLockAt = Date.now();
     $("duplock-code").textContent = code;
-    $("duplock-info").innerHTML = o.info;
-    $("duplock-hint").innerHTML = o.hint + "<br>Sổ Kho đang khoá: quét tiếp sẽ không ăn cho tới khi bấm nút dưới.";
+    $("duplock-info").innerHTML = "Đang tra lần tích đầu…";
     var btn = $("duplock-ok");
-    btn.textContent = o.btn;
     btn.disabled = true; // chờ 1,5 giây mới cho bấm — tránh vô tình chạm tắt ngay khi chưa đọc
     setTimeout(function(){ btn.disabled = false; }, 1500);
     $("duplock").hidden = false;
     $("outbound-code").readOnly = true; // khoá cả ô quét, mã quét lúc đang đỏ không lọt vào
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    dupAlarmStart(o.doc);
-  }
-  function showDupLock(code){
-    moManDo(code, {
-      title:"⚠ ĐƠN TRÙNG", info:"Đang tra lần tích đầu…", doc:"Trùng", btn:"Đã để riêng kiện này — quét tiếp",
-      hint:"Kiện này đang <b>trùng mã vận đơn</b> với 1 kiện đã tích — <b>nhấc kiện này ra, để riêng</b>, không giao cho shipper."
-    });
-  }
-  /* ĐƠN ĐÃ HUỶ (chủ shop chốt 28/12/2026, thay dòng chữ báo 3 giây cũ): quét Tích đơn đi trúng đơn sàn đã huỷ.
-     Đơn VẪN được tính tích đi; nút trên màn đỏ tích hoàn luôn với lý do "Huỷ trước khi giao", nên ô "Huỷ trước giao"
-     và thẻ "Hàng về kho" tự trừ đúng kiện đó, không còn cảnh không biết kiện đã nhập lại kho chưa. */
-  function showHuyLock(code, platform, daTich){
-    var h = liveState.huyMa[code.toUpperCase()], luc = h && h.huy_luc ? new Date(h.huy_luc) : null;
-    moManDo(code, {
-      title:"⚠ ĐƠN ĐÃ HUỶ", doc:"Đơn huỷ", btn:"Tích hoàn về: Huỷ trước giao",
-      info:"Khách đã huỷ trên <b>"+(PLATFORMS[platform] || "sàn")+"</b>" +
-        (luc ? " lúc <b>"+fmtTime(luc)+"</b>"+(dateStr(luc) === todayStr() ? " hôm nay" : " ngày "+fmtDate(dateStr(luc))) : "") +
-        (daTich ? " · mã này đã tích đi trước đó" : ""),
-      hint:"<b>Để kiện này lại kho</b>, không giao cho shipper. Bấm nút dưới để nhập lại kho, rồi bóc ra, kiểm, cất kệ.",
-      bam:function(){ tichHoanHuy(code, platform); }
-    });
-  }
-  function tichHoanHuy(code, platform){
-    var btn = $("duplock-ok");
-    btn.disabled = true; btn.textContent = "Đang tích hoàn…";
-    insertRow(T_RETURNS, {
-      code: code, platform: platform, staff: state.staffName, scan_date: todayStr(), return_type: "boom",
-      has_problem: false, problem_type: null, note: "", complaint_status: "none", order_status: LIVE_TT_HUY
-    }).then(function(res){
-      hideDupLock();
-      showToast("outbound-toast", res.dup ? "dup" : "ok", res.dup ? "Mã "+code+" đã tích hoàn từ trước rồi, không tích thêm lần nữa." : "Đã tích hoàn "+code+" — "+LIVE_TT_HUY+".");
-      loadLiveOrders(); // bỏ ngay khỏi ô "Huỷ trước giao" + thẻ "Hàng về kho"
-      loadReturnAlerts();
-    }, function(err){ // lưu lỗi: giữ màn đỏ để không ai tưởng là đã nhập kho
-      console.error(err);
-      btn.disabled = false; btn.textContent = "Thử lại: Tích hoàn về";
-      $("duplock-info").textContent = "CHƯA tích hoàn được, kiểm tra mạng rồi bấm lại. Nếu vẫn lỗi: tải lại trang, quét kiện này ở Tích đơn hoàn.";
-    });
+    dupAlarmStart();
   }
   function hideDupLock(){
     dupLocked = false; dupAlarmStop();
@@ -3032,14 +2988,14 @@
   $("duplock-ok").addEventListener("click", function(e){
     if(e.detail === 0) return; // click do bàn phím (Enter/Space) sinh ra -> bỏ, phải bấm/chạm thật
     if(Date.now() - dupLockAt < 1500) return;
-    if(dupLockBam) dupLockBam(); else hideDupLock();
+    hideDupLock();
   });
   // Ghi 1 dòng vào sổ đơn trùng + hiện "ai tích lần đầu, lúc nào". Lỗi ghi log không chặn việc khoá.
-  function recordOutboundDup(code, platform, staff, chiGhi){ // chiGhi: chỉ ghi sổ, không sửa chữ trên màn đỏ (đơn huỷ)
+  function recordOutboundDup(code, platform, staff){
     var nowMs = Date.now();
     sbGet(T_OUTBOUND+"?code=ilike."+encodeURIComponent(code)+"&select=staff,scanned_at,scan_date&order=scanned_at.asc&limit=1").then(function(rows){
       var first = rows && rows[0];
-      if(!chiGhi) $("duplock-info").innerHTML = dupFirstText(first, nowMs);
+      $("duplock-info").innerHTML = dupFirstText(first, nowMs);
       return insertRow(T_OUTDUP, {
         scan_date: todayStr(), code: code, platform: platform || null, staff: staff || null,
         first_scanned_at: first ? first.scanned_at : null, first_staff: first ? (first.staff || null) : null,
@@ -3080,22 +3036,15 @@
     var outRow = { code: code, platform: platform, staff: staff, scan_date: todayStr() };
     if(coStaff) outRow.co_staff = coStaff; // chỉ gửi khi đóng chung để máy chưa chạy SQL vẫn quét được đơn riêng
     insertRow(T_OUTBOUND, outRow).then(function(res){
-      var khoa = code.toUpperCase(), coHuy = !!liveState.huyMa[khoa], laHuy = coHuy && !liveState.conDi[khoa];
       if(res.dup){
         showToast("outbound-toast","dup","Mã "+code+" đã được tích rồi (trùng mã vận đơn) — xem dòng vàng bên bảng.");
         outboundLastCode = code;
-        if(laHuy) showHuyLock(code, platform, true); else showDupLock(code); // còi + màn hình đỏ khoá quét
-        recordOutboundDup(code, platform, staff, laHuy); // ghi sổ đơn trùng (mục 4. Danh sách)
+        showDupLock(code);                      // ĐƠN TÍCH TRÙNG: còi + màn hình đỏ khoá quét
+        recordOutboundDup(code, platform, staff); // ghi sổ đơn trùng (mục 4. Danh sách)
       } else {
-        if(laHuy){
-          showToast("outbound-toast","err","KHÁCH ĐÃ HUỶ đơn "+code+" — để kiện lại kho, không giao shipper.");
-          showHuyLock(code, platform, false);
-        } else if(coHuy){ // kiện gộp: 1 đơn đã huỷ, đơn còn lại vẫn phải đi -> không tích hoàn cả kiện
-          moManDo(code, {
-            title:"⚠ KIỆN GỘP CÓ ĐƠN HUỶ", doc:"Đơn huỷ", btn:"Đã bỏ phần huỷ ra — quét tiếp",
-            info:"Kiện này gộp nhiều đơn, có đơn khách đã huỷ, đơn còn lại vẫn phải đi.",
-            hint:"<b>Mở kiện, bỏ phần hàng đã huỷ ra</b>, đóng lại rồi giao shipper bình thường."
-          });
+        if(liveState.huyMa[code.toUpperCase()]){ // khách đã huỷ từ trước mà kho vẫn đóng -> báo ngay lúc quét (22/12/2026)
+          sfxDupOnce();
+          showToast("outbound-toast","err","KHÁCH ĐÃ HUỶ đơn "+code+" — nhấc kiện này ra, không giao shipper, rồi quét vào Tích đơn hoàn.");
         } else {
           sfxOk();
           showToast("outbound-toast","ok","Đã tích đơn gửi đi "+code+".");
