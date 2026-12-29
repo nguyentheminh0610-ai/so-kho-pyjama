@@ -1178,7 +1178,7 @@
   <p class="foot-note">Dữ liệu được lưu chung cho cả nhóm kho trên Supabase, cập nhật gần như theo thời gian thực. · <span id="build-stamp">bản 24/12/2026 w (đơn hoàn: hiện trạng thái thật của từng kiện, tra lúc 20h)</span></p>
 </div>
 
-<script src="./nhap-hang.js?v=20261223t"></script>
+<script src="./nhap-hang.js?v=20261230a"></script>
 <script src="./don-ton.js?v=20261228a"></script>
 <script src="./tra-cuu.js?v=20261223a"></script>
 <script>
@@ -3415,6 +3415,7 @@
      — loadDashboard() chỉ tải KPI + danh sách "tồn đọng" đã lưu sẵn (đọc thôi, rất nhẹ), còn "đơn thừa"
      chỉ hiện sau khi đã bấm đối chiếu ít nhất 1 lần trong phiên (lastReconRange còn null thì chưa có gì để so). */
   var lastReconRange = null;
+  /* (29/12/2026) tools/sync_kho_van_thang.py tính LẠI đúng các số của thẻ Tổng quan theo từng tháng cho tab "Kho vận" của Sổ Vận Hành. Sửa công thức ở loadDashboard / renderStaffErrorCards / fetchPackerByCodes / fetchPackerInfoByCodes thì sửa cả file đó, không thì 2 nơi lệch số. */
   function loadDashboard(){
     if(!state.connected) return;
     var end = todayStr();
