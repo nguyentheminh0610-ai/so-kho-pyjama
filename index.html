@@ -1116,7 +1116,7 @@
         <div id="pn-list" style="margin-top:10px;"></div>
       </details>
       <details class="card" id="paynew-special" hidden style="margin-top:12px;"><summary style="cursor:pointer;font-weight:600;">Ngày đặc biệt (chỉ quản lý)</summary>
-        <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
+        <p class="sub" style="margin:10px 0;">Ngày lễ, shipper nghỉ, sàn lỗi: bỏ khỏi tử và mẫu của thưởng 16h; vẫn tính ngày công và vẫn chia quỹ. Ngày sắp tới (lễ, Tết) đặt trước được. Ngày đã qua chỉ sửa được trong tháng hiện tại (tháng trước chỉ sửa được tới ngày 5).</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input type="date" id="sd-date" />
           <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="sd-on" checked /> Ngày đặc biệt</label>
@@ -4902,7 +4902,9 @@
   $("sd-save").addEventListener("click", function(){
     var date = $("sd-date").value, on = $("sd-on").checked, loai = $("sd-type").value, note = $("sd-note").value.trim();
     if(!date){ showToast("sd-toast","err","Chọn ngày."); return; }
-    if(!payNewSpecialEditable(date)){ showToast("sd-toast","err","Chỉ sửa được ngày trong tháng hiện tại (tháng trước chỉ tới ngày 5)."); return; }
+    // 31/12/2026: ngày SẮP TỚI (vd lễ 1/1 đặt từ 31/12, lịch nghỉ Tết) được đánh dấu trước; khoá cũ chỉ còn chặn ngày đã qua.
+    var sdFuture = date > todayStr();
+    if(!sdFuture && !payNewSpecialEditable(date)){ showToast("sd-toast","err","Ngày đã qua chỉ sửa được trong tháng hiện tại (tháng trước chỉ tới ngày 5). Ngày sắp tới thì đặt trước được."); return; }
     var btn = $("sd-save"); btn.disabled = true;
     sbGet(T_SPECIAL+"?ngay=eq."+date+"&select=ngay").then(function(rows){
       var existed = rows.length > 0, body = { ngay: date, loai: loai, ghi_chu: note || null, nguoi_dat: state.staffName || null };
@@ -4913,7 +4915,8 @@
         return insertRow(T_SPECIAL_LOG, { ngay: date, action: on ? (existed ? "edit" : "set") : "unset", loai: on ? loai : null, ghi_chu: note || null, by_staff: state.staffName || null });
       });
     }).then(function(){
-      showToast("sd-toast","ok", on ? "Đã đánh dấu "+fmtDate(date)+" là ngày đặc biệt." : "Đã bỏ đánh dấu "+fmtDate(date)+".");
+      showToast("sd-toast","ok", (on ? "Đã đánh dấu "+fmtDate(date)+" là ngày đặc biệt." : "Đã bỏ đánh dấu "+fmtDate(date)+".")
+        + (date.slice(0, 7) !== thisMonthStr() ? " Ngày này thuộc tháng khác nên sẽ hiện trong bảng khi xem tháng đó." : ""));
       loadPayrollNew();
     }).catch(function(err){ console.error(err); showToast("sd-toast","err","Lỗi: "+(err.message || err)); })
       .then(function(){ btn.disabled = false; });
